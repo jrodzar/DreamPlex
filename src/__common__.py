@@ -606,6 +606,39 @@ def edidTakesHdr(raw):
 			index += 1 + length
 	return False
 
+
+def gstVideoSinkMissing(root=""):
+	"""True when the box has GStreamer but not its video sink for receivers:
+	dvbvideosink, from the package gstreamer1.0-plugin-dvbmediasink.
+
+	Without the sink nothing shows the video the 4097 service plays. GStreamer
+	then reports a missing plugin for the video's own format, and the player
+	passed that on as "H.265 decoder not available", which sent everyone to
+	look at the codec. Reported from the fleet: Zgemma H8.2H boxes with OpenATV
+	8.0.1 images built in December 2026. The Zgemma HiSilicon images built
+	after 31 October 2026 no longer ship the package, and with servicehisilicon
+	set aside nothing else plays the 4097.
+
+	A box without a GStreamer plugin directory tells nothing. Shared code with
+	the DreamFin fork (8f8afd4), which measured it on such a box. root is for
+	the tests."""
+	looked = False
+	for libdir in ("/usr/lib", "/usr/lib64"):
+		plugins = root + libdir + "/gstreamer-1.0"
+		if os.path.isdir(plugins):
+			if os.path.exists(plugins + "/libgstdvbvideosink.so"):
+				return False
+			looked = True
+	return looked
+
+
+def isMissingVideoSinkError(message, root=""):
+	"""True when a plugin error of the 4097 service is GStreamer's "missing
+	plugin" report - servicemp3 words it "GStreamer plugin <what> not
+	available!" - on a box with no video sink: the report names the codec, but
+	what is missing is the sink."""
+	return (message or "").startswith("GStreamer plugin ") and gstVideoSinkMissing(root)
+
 #===============================================================================
 #
 #===============================================================================
