@@ -80,10 +80,23 @@ installation** and survives `opkg upgrade` runs (the feed would need to
 publish something newer than `2.3.1` to replace it; pin it with
 `opkg flag hold enigma2-plugin-extensions-dreamplex` if you want to be sure).
 
-Works on OpenATV 6.4 (Python 2.7) and OpenATV 6.5/7.x (Python 3). The plugin
-needs the `six` module, which both image generations ship by default; if it
-is ever missing: `opkg install python-six` (6.4) or `opkg install
-python3-six` (6.5+).
+Works on OpenATV 6.4 (Python 2.7) and OpenATV 6.5 through 8.0 (Python 3, up
+to 3.14). The plugin needs the `six` module, which both image generations
+ship by default; if it is ever missing: `opkg install python-six` (6.4) or
+`opkg install python3-six` (6.5+).
+
+Playback goes through the image's player for service 4097. Where that is
+GStreamer, it needs GStreamer's video sink for the receiver: the package
+`gstreamer1.0-plugin-dvbmediasink`. Nearly every image ships it. Some do not -
+for instance the OpenATV 8.0.1 images for Zgemma HiSilicon receivers built
+after 31 October 2026, where the `servicehisilicon` plugin plays that service
+and the sink is only needed if that plugin is removed or disabled. If the
+sink is missing, DreamPlex says so when you play something. To install it:
+`opkg update`, `opkg install gstreamer1.0-plugin-dvbmediasink`, then restart
+the GUI. The DreamPlex package does not pull the sink in by itself, on
+purpose: with the feed's package lists loaded and the sink not downloadable,
+`opkg` would refuse to install DreamPlex at all (measured; see
+`tests/test_packaging.py`).
 
 How to get your X-Plex-Token
 ----------------------------
