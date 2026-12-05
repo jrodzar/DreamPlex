@@ -64,7 +64,7 @@ from .DPH_Singleton import Singleton
 #from .DP_Summary import DreamplexPlayerSummary
 from .DPH_ScreenHelper import DPH_ScreenHelper
 
-from .__common__ import printl2 as printl, buildMediaChoiceName, encodeThat, runInThread, fireAndForget, PlaybackClock
+from .__common__ import printl2 as printl, buildMediaChoiceName, encodeThat, runInThread, fireAndForget, PlaybackClock, isMissingVideoSinkError
 from .__init__ import _  # _ is translation
 
 
@@ -168,6 +168,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	playbackClock = None
 	timelineWatcher = None
 	seekwatcherThread = None
+	missingVideoSinkNotified = False
 	whatPoster = None
 	subtitleStreams = None
 	subtitleLanguageCode = None
@@ -1232,10 +1233,36 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 			currPlay = self.session.nav.getCurrentService()
 			message = currPlay.info().getInfoString(iServiceInformation.sUser + 12)
 			printl("[PlexPlayer] PluginError " + message, self, "I")
-			Notifications.AddNotification(MessageBox, _("Your Box can't decode this video stream!\n%s") % message, type=MessageBox.TYPE_INFO, timeout=10)
+			self.notifyPluginError(message)
 
 		except Exception as e:
 			printl("exception: " + str(e), self, "W")
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def notifyPluginError(self, message):
+		"""Tells the user what the 4097 service reports as its error. On a box
+		with no GStreamer video sink that report names the video's codec ("H.265
+		decoder not available"), and it is not the codec: say what is missing.
+		Once per player: the service raises its error again after every seek,
+		and keeps it until the end of the stream."""
+		printl("", self, "S")
+
+		if isMissingVideoSinkError(message):
+			printl("this box has no GStreamer video sink", self, "W")
+			if self.missingVideoSinkNotified:
+				printl("", self, "C")
+				return
+			self.missingVideoSinkNotified = True
+			text = _("The video cannot be shown: the package gstreamer1.0-plugin-dvbmediasink is missing on this receiver.\nInstall it from the feed and restart the interface.")
+			timeout = 30  # there is a package name to take down
+		else:
+			text = _("Your Box can't decode this video stream!\n%s") % message
+			timeout = 10
+		Notifications.AddNotification(MessageBox, text, type=MessageBox.TYPE_INFO, timeout=timeout)
 
 		printl("", self, "C")
 
@@ -1252,7 +1279,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 			printl("Error: " + str(err), self, "W")
 
 			if err != "":
-				Notifications.AddNotification(MessageBox, _("Your Box can't decode this video stream!\n%s") % err, type=MessageBox.TYPE_INFO, timeout=10)
+				self.notifyPluginError(err)
 
 		except Exception as e:
 			printl("exception: " + str(e), self, "W")

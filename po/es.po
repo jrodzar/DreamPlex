@@ -1836,3 +1836,6 @@ msgstr "Ajustes del Servidor"
 #: /hdd/workspaces/DreamPlex/src/DP_View.py:870
 msgid "Plex Settings"
 msgstr "Ajustes de Plex"
+
+msgid "The video cannot be shown: the package gstreamer1.0-plugin-dvbmediasink is missing on this receiver.\nInstall it from the feed and restart the interface."
+msgstr "No se puede mostrar el vídeo: falta el paquete gstreamer1.0-plugin-dvbmediasink en este receptor.\nHay que instalarlo desde el feed y reiniciar la interfaz."
