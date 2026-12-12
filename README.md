@@ -4,7 +4,7 @@ DreamPlex — fork for modern Plex Media Server
 Plex client for Enigma2 (OpenATV and friends), forked from
 [oe-alliance/DreamPlex](https://github.com/oe-alliance/DreamPlex) to make it
 work again with current Plex Media Server releases, on **both**
-OpenATV 6.4 (Python 2.7) and OpenATV 6.5+/7.x (Python 3).
+OpenATV 6.4 (Python 2.7) and OpenATV 6.5 through 8.0 (Python 3).
 
 What was broken and what this fork fixes
 ----------------------------------------
@@ -59,31 +59,63 @@ tokenized `start.m3u8` if no media playlist can be parsed.
 * Parser guards for answers of modern servers (missing `title2`, poster
   downloads without a known token, unparseable payloads are logged).
 
+What else has changed since
+---------------------------
+
+The three points above are where the fork started (v2.3.2). Later releases
+went beyond server compatibility; each one has its notes and its package on
+the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
+
+* **OpenATV 8.0** (v2.3.9): with Python 3.14 the plugin kept enigma2 from
+  booting.
+* **Playback**: Now Playing dashboard and optional HEVC output (v2.3.10);
+  progress reporting and manual seek during transcoded playback (v2.3.13);
+  a failing `getLength()` no longer kills the resume (v2.3.14); AUDIO no
+  longer crashes the player on OpenATV 7.6 and later (v2.3.22); the playback
+  type is set before the versions are asked for (v2.3.24); the player says
+  which package is missing when GStreamer has no video sink (v2.3.25).
+* **Version dialog**: fixed on Python 2 (v2.3.3); versions name their HDR
+  kind, and screens without HDR get SDR first (v2.3.23).
+* **Lists**: going back up a level no longer hands the player the wrong list
+  (v2.3.20); the letter filter no longer loses watch marks or traps the list
+  (v2.3.21).
+* **GUI**: loading spinner and hints (v2.3.4); the movie plot shows in the
+  default HD skin (v2.3.5); rating stars (v2.3.7); vertical menu in the
+  default skins (v2.3.11, v2.3.12); four places that froze the GUI (v2.3.15).
+* **Translations**: Spanish catalogue overhaul (v2.3.7); the "All" section
+  filter (v2.3.8); translation fixes (v2.3.16 to v2.3.19).
+
 Installation
 ------------
 
-Build the package (any OS, only Python needed):
+Download the `.ipk` of the
+[latest release](https://github.com/jrodzar/DreamPlex/releases/latest), copy
+it to the receiver and install it there:
+
+    scp enigma2-plugin-extensions-dreamplex_*.ipk root@<box-ip>:/tmp/
+    ssh root@<box-ip>
+    opkg install /tmp/enigma2-plugin-extensions-dreamplex_*.ipk
+
+Then restart the enigma2 GUI.
+
+To build the package yourself instead (any OS, only Python needed):
 
     py -3 tools/build_ipk.py        # Windows
     python3 tools/build_ipk.py      # Linux/macOS
 
-Copy the resulting `dist/enigma2-plugin-extensions-dreamplex_*.ipk` to the
-receiver and install it there:
+The package is written to `dist/`.
 
-    scp dist/enigma2-plugin-extensions-dreamplex_*.ipk root@<box-ip>:/tmp/
-    ssh root@<box-ip>
-    opkg install /tmp/enigma2-plugin-extensions-dreamplex_*.ipk
-
-Then restart the enigma2 GUI. The package uses the same name as the OpenATV
-feed package and a higher version, so it cleanly **upgrades an existing feed
-installation** and survives `opkg upgrade` runs (the feed would need to
-publish something newer than `2.3.1` to replace it; pin it with
+The package uses the same name as the OpenATV feed package and a higher
+version, so it cleanly **upgrades an existing feed installation** and
+survives `opkg upgrade` runs (the feed would need to publish a higher version
+to replace it; pin it with
 `opkg flag hold enigma2-plugin-extensions-dreamplex` if you want to be sure).
 
 Works on OpenATV 6.4 (Python 2.7) and OpenATV 6.5 through 8.0 (Python 3, up
-to 3.14). The plugin needs the `six` module, which both image generations
-ship by default; if it is ever missing: `opkg install python-six` (6.4) or
-`opkg install python3-six` (6.5+).
+to 3.14). It has been run on receivers with OpenATV 6.4, 7.0, 7.6 and 8.0.1;
+not every release on every one of them. The plugin needs the `six` module,
+which both image generations ship by default; if it is ever missing:
+`opkg install python-six` (6.4) or `opkg install python3-six` (6.5+).
 
 Playback goes through the image's player for service 4097. Where that is
 GStreamer, it needs GStreamer's video sink for the receiver: the package
@@ -91,7 +123,8 @@ GStreamer, it needs GStreamer's video sink for the receiver: the package
 for instance the OpenATV 8.0.1 images for Zgemma HiSilicon receivers built
 after 31 October 2026, where the `servicehisilicon` plugin plays that service
 and the sink is only needed if that plugin is removed or disabled. If the
-sink is missing, DreamPlex says so when you play something. To install it:
+sink is missing, DreamPlex says so when you play something (from v2.3.25
+on). To install it:
 `opkg update`, `opkg install gstreamer1.0-plugin-dvbmediasink`, then restart
 the GUI. The DreamPlex package does not pull the sink in by itself, on
 purpose: with the feed's package lists loaded and the sink not downloadable,
@@ -116,7 +149,7 @@ allowed without auth* is empty) and you connect by IP/DNS without plex.tv:
 Verification checklist after installing
 ---------------------------------------
 
-* About screen shows version 2.3.1.
+* About screen shows the version you installed.
 * Movies: All / Unwatched / Recently Added / On Deck list content; By Genre →
   pick a genre → movies of that genre appear; Search finds a known title.
 * Shows: All → seasons → episodes; Recently Added lists the latest episodes
@@ -125,7 +158,7 @@ Verification checklist after installing
 * Global "New" and "On Deck" rows still work.
 * Playback *Streamed* plays.
 * Playback *Transcoded* plays **and** a transcode session shows up on the
-  PMS dashboard (both on a 6.4 and a 7.x box if you have them).
+  PMS dashboard (on a 6.4 box and on a 7.x or 8.x one, if you have them).
 * With server auth hardened (empty no-auth list) and the Access Token field
   filled, all of the above still works.
 * Logs if something fails: enable `debugMode` + `writeDebugFile` in the
@@ -170,8 +203,9 @@ License and attribution
 GPL-2 (see `src/LICENSE.txt`), like the original. DreamPlex was written by
 **DonDavici** (2012), ported to Python 3 and maintained by **jbleyel** and
 the **oe-alliance** / OpenViX teams, with parts based on hippojay's plexbmc.
-This fork only fixes compatibility with modern Plex Media Server releases;
-all credit for the plugin itself belongs to the original authors.
+This fork started as a compatibility fix for modern Plex Media Server
+releases and has kept fixing and adding small things since; all credit for
+the plugin itself belongs to the original authors.
 
 The modern-PMS fixes in this fork - root-cause analysis against a live
 server, the offline test harness, the fixes themselves and the on-receiver
