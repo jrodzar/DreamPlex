@@ -1208,6 +1208,12 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 		self.nextPlaybackMode = self.configuredPlaybackMode
 		self.lengthOfPlaybackModes = len(self.playbackModes)
 
+		# what the player is told. Until the blue button was pressed this was
+		# the class default, the placeholder "default", and the library kept
+		# the mode of whatever had played before: the button said the
+		# configured mode and the title played in another one
+		self.playbackMode = self.configuredPlaybackMode
+
 		printl("", self, "C")
 
 	#===========================================================================

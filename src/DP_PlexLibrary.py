@@ -296,6 +296,15 @@ class PlexLibrary(Screen):
 			self.g_stream = "0"
 			self.g_transcode = "false"
 
+		else:
+			# not a mode: "default", from a caller that never chose one. That
+			# is the mode this server is configured with - not the one the
+			# previous title left behind in this shared object, and not a
+			# silent drop to streamed for a server set to transcoded
+			configured = str(self.serverConfig_playbackType)
+			if configured in ("0", "1", "2"):
+				self.setPlaybackType(configured)
+
 		# elif myType == "3": # DIRECT REMOTE
 		# 	self.g_stream = "2"
 		# 	self.g_transcode = "false"
