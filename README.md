@@ -73,7 +73,10 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   a failing `getLength()` no longer kills the resume (v2.3.14); AUDIO no
   longer crashes the player on OpenATV 7.6 and later (v2.3.22); the playback
   type is set before the versions are asked for (v2.3.24); the player says
-  which package is missing when GStreamer has no video sink (v2.3.25).
+  which package is missing when GStreamer has no video sink (v2.3.25); a
+  paused playback goes on being reported and a stop made during a pause keeps
+  its resume point, and a list whose blue button was never pressed plays in
+  the configured mode instead of the previous title's (v2.3.26).
 * **Version dialog**: fixed on Python 2 (v2.3.3); versions name their HDR
   kind, and screens without HDR get SDR first (v2.3.23).
 * **Lists**: going back up a level no longer hands the player the wrong list
@@ -81,9 +84,12 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   (v2.3.21).
 * **GUI**: loading spinner and hints (v2.3.4); the movie plot shows in the
   default HD skin (v2.3.5); rating stars (v2.3.7); vertical menu in the
-  default skins (v2.3.11, v2.3.12); four places that froze the GUI (v2.3.15).
+  default skins (v2.3.11, v2.3.12); four places that froze the GUI (v2.3.15);
+  the subtitle and audio dialogs head their own window on OpenATV up to 7.2
+  (v2.3.26).
 * **Translations**: Spanish catalogue overhaul (v2.3.7); the "All" section
-  filter (v2.3.8); translation fixes (v2.3.16 to v2.3.19).
+  filter (v2.3.8); translation fixes (v2.3.16 to v2.3.19); the subtitle and
+  audio dialog titles in German and Czech (v2.3.26).
 
 Installation
 ------------
@@ -112,9 +118,9 @@ to replace it; pin it with
 `opkg flag hold enigma2-plugin-extensions-dreamplex` if you want to be sure).
 
 Works on OpenATV 6.4 (Python 2.7) and OpenATV 6.5 through 8.0 (Python 3, up
-to 3.14). It has been run on receivers with OpenATV 6.4, 7.0, 7.6 and 8.0.1;
-not every release on every one of them. The plugin needs the `six` module,
-which both image generations ship by default; if it is ever missing:
+to 3.14). It has been run on receivers with OpenATV 6.4, 7.0, 7.2, 7.6 and
+8.0.1; not every release on every one of them. The plugin needs the `six`
+module, which both image generations ship by default; if it is ever missing:
 `opkg install python-six` (6.4) or `opkg install python3-six` (6.5+).
 
 Playback goes through the image's player for service 4097. Where that is
@@ -159,6 +165,8 @@ Verification checklist after installing
 * Playback *Streamed* plays.
 * Playback *Transcoded* plays **and** a transcode session shows up on the
   PMS dashboard (on a 6.4 box and on a 7.x or 8.x one, if you have them).
+* Pause a title more than a minute in, stop it while it is paused and play
+  it again: the plugin asks whether to resume, and resumes there.
 * With server auth hardened (empty no-auth list) and the Access Token field
   filled, all of the above still works.
 * Logs if something fails: enable `debugMode` + `writeDebugFile` in the
