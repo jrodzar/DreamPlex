@@ -1677,3 +1677,11 @@ msgstr "utiliser pour Mappage"
 #: ../src/DP_Server.py:736
 msgid "with the id:"
 msgstr "avec l'ID:"
+
+#: src/DP_View.py (heading of the subtitle dialog)
+msgid "Subtitles"
+msgstr "Sous-titres"
+
+#: src/DP_View.py (heading of the audio dialog)
+msgid "Audio tracks"
+msgstr "Pistes audio"
