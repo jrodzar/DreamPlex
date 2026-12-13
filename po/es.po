@@ -852,18 +852,6 @@ msgstr "Iniciar actualización de la Biblioteca"
 msgid "Media Functions"
 msgstr "Funciones de Medios"
 
-#: /hdd/workspaces/DreamPlex/src/DP_View.py:2067
-msgid ""
-"Subtitle Functions\n"
-"\n"
-"Please take note that switching the subtitles here will take only effect if "
-"you enable transcoding!"
-msgstr ""
-"Opciones de subtitulos\n"
-"\n"
-"Tome nota que cambiando los subtitulos tendrán efecto si habilita "
-"transcodificación!"
-
 #: /hdd/workspaces/DreamPlex/src/DP_View.py:2106
 msgid ""
 "Audio Functions\n"
