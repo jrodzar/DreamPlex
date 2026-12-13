@@ -1506,3 +1506,11 @@ msgstr "plex.tv  Localtoken:"
 
 #~ msgid "download_url: "
 #~ msgstr "download_url:"
+
+#: src/DP_View.py (heading of the subtitle dialog)
+msgid "Subtitles"
+msgstr "Untertitel"
+
+#: src/DP_View.py (heading of the audio dialog)
+msgid "Audio tracks"
+msgstr "Tonspuren"

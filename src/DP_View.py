@@ -2414,6 +2414,27 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 	#===========================================================================
 	#
 	#===========================================================================
+	def choiceBoxHeading(self, text):
+		"""What to hand a ChoiceBox so that the window is headed with text,
+		where this image's ChoiceBox takes a heading of its own.
+
+		OpenATV up to 7.2 heads the window with its own "Choice Box" unless
+		told otherwise - in Spanish that image words it "Elige receptor" - and
+		puts the first line of the title underneath. From 7.6 on the first line
+		of the title is the heading and this is passed over. An image whose
+		ChoiceBox knows no such argument gets none, so that it does not answer
+		with a TypeError."""
+		try:
+			code = ChoiceBox.__init__.__code__
+			if "windowTitle" in code.co_varnames[:code.co_argcount]:
+				return {"windowTitle": text}
+		except Exception:
+			pass
+		return {}
+
+	#===========================================================================
+	#
+	#===========================================================================
 	def displaySubtitleMenu(self):
 		printl("", self, "S")
 
@@ -2456,7 +2477,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 				selection = i
 				break
 
-		self.session.openWithCallback(self.displaySubtitleMenuCallback, ChoiceBox, title=_("Subtitle Functions\n\nPlease take note that switching the subtitles here will take only effect if you use direct local or transcoding!"), list=functionList, selection=selection)
+		self.session.openWithCallback(self.displaySubtitleMenuCallback, ChoiceBox, title=_("Subtitle Functions\n\nPlease take note that switching the subtitles here will take only effect if you use direct local or transcoding!"), list=functionList, selection=selection, **self.choiceBoxHeading(_("Subtitles")))
 
 		printl("", self, "C")
 
@@ -2495,7 +2516,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 				selection = i
 				break
 
-		self.session.openWithCallback(self.displayAudioMenuCallback, ChoiceBox, title=_("Audio Functions\n\nPlease take note that switching the language here will take only effect if you enable transcoding!"), list=functionList, selection=selection)
+		self.session.openWithCallback(self.displayAudioMenuCallback, ChoiceBox, title=_("Audio Functions\n\nPlease take note that switching the language here will take only effect if you enable transcoding!"), list=functionList, selection=selection, **self.choiceBoxHeading(_("Audio tracks")))
 
 		printl("", self, "C")
 
