@@ -18,9 +18,9 @@ empty) does not count as a translation here either.
 
 Left alone on purpose, and said out loud so nobody takes it for covered:
 
-- da.po: the file holds SPANISH text (and its header says "Language: fr").
-  Pointing one more msgid at a Spanish sentence would not translate anything
-  into Danish; the catalogue as a whole is a separate question.
+- da.po: empty on purpose. What it held until December 2026 was Spanish
+  text under a "Language: fr" header, so there is nothing Danish to check;
+  Danish falls back to the English of the source.
 - en.po, en_GB.po: the source text is already the translation.
 """
 
