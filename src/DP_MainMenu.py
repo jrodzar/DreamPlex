@@ -323,7 +323,10 @@ class DPS_MainMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper):
 			self.setTitle(_("Main Menu"))
 
 			printl("selectedEntry " + str(self.selectedEntry), self, "D")
-			self.getServerList()
+			# back from the System menu: the list is rebuilt, but a server set
+			# to open by itself does so when the plugin opens, not here - else
+			# the next OK opened that server whatever the cursor was on
+			self.getServerList(False)
 
 			self["menu"].setList(self.menu_main_list)
 			self.nextExitIsQuit = True
