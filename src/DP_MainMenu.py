@@ -47,7 +47,7 @@ from .DPH_MovingLabel import DPH_HorizontalMenu
 from .DPH_WOL import wake_on_lan
 from .DPH_ScreenHelper import DPH_ScreenHelper, DPH_Screen
 
-from .__common__ import printl2 as printl, testPlexConnectivity, testInetConnectivity, saveLiveTv
+from .__common__ import printl2 as printl, testPlexConnectivity, saveLiveTv
 from .__plugin__ import Plugin
 from .__init__ import _  # _ is translation
 
@@ -437,7 +437,9 @@ class DPS_MainMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper):
 		elif connectionType == "2":
 			isOnline = True
 		else:
-			isOnline = testInetConnectivity()
+			# the address the library found for the name and will talk to. A third
+			# party's site (google.com, until now) says nothing about a server at home
+			isOnline = testPlexConnectivity(self.plexInstance.g_host, int(self.plexInstance.serverConfig_port))
 
 		if isOnline:
 			stateText = "Online"

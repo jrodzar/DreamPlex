@@ -496,41 +496,6 @@ def openLogFile():
 #===============================================================================
 
 
-def testInetConnectivity(target="https://www.google.com"):
-	"""
-	test if we get an answer from the specified url
-
-	@param target:
-	@return: bool
-	"""
-	printl2("", "__common__::testInetConnectivity", "S")
-
-	try:
-		from urllib.request import build_opener
-	except:
-		from urllib2 import build_opener
-
-	try:
-		opener = build_opener()
-		page = opener.open(target, timeout=2)
-		if page is not None:
-			printl2("success, returning TRUE", "__common__::testInetConnectivity", "D")
-			printl2("", "__common__::testInetConnectivity", "C")
-			return True
-		else:
-			printl2("failure, returning FALSE", "__common__::testInetConnectivity", "D")
-			printl2("", "__common__::testInetConnectivity", "C")
-			return False
-	except:
-		printl2("exception, returning FALSE", "__common__::testInetConnectivity", "D")
-		printl2("", "__common__::testInetConnectivity", "C")
-		return False
-
-#===============================================================================
-#
-#===============================================================================
-
-
 def testPlexConnectivity(ip, port):
 	"""
 	test if the plex server is online on the specified port
@@ -555,7 +520,7 @@ def testPlexConnectivity(ip, port):
 
 		printl2("", "__common__::testPlexConnectivity", "C")
 		return True
-	except socket.error as e:
+	except (socket.error, OverflowError) as e:  # OverflowError: a port past 65535, and the settings take up to 65555
 		printl2("Strange error creating socket: %s" % e, "__common__::testPlexConnectivity", "E")
 		sock.close()
 
