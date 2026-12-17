@@ -462,9 +462,16 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 		printl("", self, "S")
 
 		if enteredPin is None:
-			pass
+			# EXIT. Without the pin the screen may not stay open: its list is
+			# empty, but left and right would fill it and the buttons work
+			self.close()
 		else:
-			if int(enteredPin) == int(self.current.settingsPin.value):
+			try:
+				isCorrect = int(enteredPin) == int(self.current.settingsPin.value)
+			except ValueError:  # OK with nothing typed, or with letters
+				isCorrect = False
+
+			if isCorrect:
 				#self.session.open(MessageBox,"The pin was correct!", MessageBox.TYPE_INFO)
 				self.authenticated = True
 				self.createSetup()
