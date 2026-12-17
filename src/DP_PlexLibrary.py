@@ -423,11 +423,18 @@ class PlexLibrary(Screen):
 			# load section cache
 			self.loadSectionCache()
 
+		# an error of an earlier request is not the reason if this one has none
+		self.lastError = None
+
 		# sections tree
 		tree = self.getAllSectionsXmlTree()
 
 		if not tree:
-			return [], {}
+			# an empty list, not the ([], {}) of the view loaders: the server menu
+			# took that pair for a list of two rows, the first one an empty list,
+			# and the listbox took enigma2 down with it (seen on OpenATV 7.6.0)
+			printl("", self, "C")
+			return []
 		else:
 			entries = tree.findall('Directory')
 			counter = 0
@@ -3040,7 +3047,8 @@ class PlexLibrary(Screen):
 		printl("", self, "S")
 
 		printl("", self, "C")
-		return self.lastError
+		# asked when nothing came: an answer without an error was an empty one
+		return self.lastError or _("No data in this section!")
 
 	#===============================================================================
 	#
