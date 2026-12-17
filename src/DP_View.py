@@ -24,7 +24,6 @@ You should have received a copy of the GNU General Public License
 #===============================================================================
 # IMPORT
 #===============================================================================
-import math
 import os
 
 #noinspection PyUnresolvedReferences
@@ -2375,13 +2374,11 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 
 		itemsPerPage = self.itemsPerPage
 		itemsTotal = self["listview"].count()
-		correctionVal = 0.5
 
-		if (itemsTotal % itemsPerPage) == 0:
-			correctionVal = 0
-
-		pageTotal = int(math.ceil((itemsTotal / itemsPerPage) + correctionVal))
-		pageCurrent = int(math.ceil((self["listview"].getIndex() / itemsPerPage) + 0.5))
+		# whole pages, so // on both: with / Python 3 keeps the decimals, and
+		# the lower half of every page was counted as the next one ("3/2")
+		pageTotal = (itemsTotal + itemsPerPage - 1) // itemsPerPage
+		pageCurrent = self["listview"].getIndex() // itemsPerPage + 1
 
 		# numbers are not translatable: these asked gettext for "9" and "1/9"
 		self["total"].setText(str(itemsTotal))
