@@ -28,7 +28,11 @@ class ConfigElement(object):
 		return self.value
 
 
-class ConfigYesNo(ConfigElement):
+class ConfigBoolean(ConfigElement):
+	pass
+
+
+class ConfigYesNo(ConfigBoolean):
 	def __init__(self, default=False, **kwargs):
 		ConfigElement.__init__(self, default=default, **kwargs)
 
