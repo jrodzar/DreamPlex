@@ -77,19 +77,29 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   paused playback goes on being reported and a stop made during a pause keeps
   its resume point, and a list whose blue button was never pressed plays in
   the configured mode instead of the previous title's (v2.3.26).
+* **Servers**: entering a server whose list of sections cannot be had - with
+  plex.tv out of reach, for one - shows the reason instead of taking enigma2
+  down, and a sync that gets no sections ends with the reason too; a server
+  set up by name is asked itself whether it is online, not google.com; the OK
+  key redraws the rows of a server's settings; without the pin, a protected
+  server's settings no longer stay open (v2.3.27).
 * **Version dialog**: fixed on Python 2 (v2.3.3); versions name their HDR
   kind, and screens without HDR get SDR first (v2.3.23).
 * **Lists**: going back up a level no longer hands the player the wrong list
   (v2.3.20); the letter filter no longer loses watch marks or traps the list
-  (v2.3.21).
+  (v2.3.21); the page counter no longer runs past the last page on Python 3
+  (v2.3.27).
 * **GUI**: loading spinner and hints (v2.3.4); the movie plot shows in the
   default HD skin (v2.3.5); rating stars (v2.3.7); vertical menu in the
   default skins (v2.3.11, v2.3.12); four places that froze the GUI (v2.3.15);
   the subtitle and audio dialogs head their own window on OpenATV up to 7.2
-  (v2.3.26).
+  (v2.3.26); with a server that opens by itself, OK after coming back from
+  the System menu opens what the cursor is on (v2.3.27).
 * **Translations**: Spanish catalogue overhaul (v2.3.7); the "All" section
   filter (v2.3.8); translation fixes (v2.3.16 to v2.3.19); the subtitle and
-  audio dialog titles in German and Czech (v2.3.26).
+  audio dialog titles in German and Czech (v2.3.26); the Danish catalogue,
+  which held Spanish, is empty until someone translates it, so Danish shows
+  English (v2.3.27).
 
 Installation
 ------------
@@ -186,10 +196,11 @@ Known limitations
   round-robin of AWS IPs; on some networks part of that pool is
   unreachable or the connection is flaky, so a *plex.tv* connection type
   can time out (the box's plain TLS to other hosts is fine — this is
-  network reachability to plex.tv, not OpenSSL). The plugin now retries and
-  reports the error instead of crashing. Reliable workaround: use an
-  **IP/DNS** connection to the server with the **Access Token** field
-  filled — direct HTTP to the PMS is unaffected.
+  network reachability to plex.tv, not OpenSSL). The plugin retries
+  once and then reports the error; up to v2.3.26 enigma2 itself could go
+  down there. Reliable workaround: use an **IP/DNS** connection to the
+  server with the **Access Token** field filled — direct HTTP to the PMS is
+  unaffected.
 
 Development
 -----------
