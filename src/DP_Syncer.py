@@ -996,6 +996,10 @@ class BackgroundMediaSyncer(Thread):
 		self.albumCount = 0
 
 		try:
+			if not self.sectionList:
+				# nothing was read, so nothing is done: say why, not "We did it"
+				raise Exception(self.plexInstance.getLastErrorMessage())
+
 			msg_text = _("\n\nFetching complete library data. This could take a while ...")
 			self.messages.push((THREAD_WORKING, msg_text))
 			self.messagePump.send(0)

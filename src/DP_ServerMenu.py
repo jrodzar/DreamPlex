@@ -81,7 +81,8 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	selectedEntry = None
 	g_serverConfig = None
 
-	g_serverDataMenu = None
+	# rows, also before the first answer and when none comes: the keys work on it
+	g_serverDataMenu = beforeFilterListViewList = []
 	currentService = None
 	plexInstance = None
 	selectionOverride = None
@@ -610,6 +611,9 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 		if not serverData:
 			self.showNoDataMessage()
+			if self.menuStep > 0:
+				# the list on the screen is still the one OK was pressed on
+				self.menuStep -= 1
 		else:
 			self.g_serverDataMenu = serverData  # lets save the menu to call it when cancel is pressed
 
