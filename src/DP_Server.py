@@ -34,7 +34,7 @@ from Components.Sources.StaticText import StaticText
 from Components.Sources.List import List
 from Components.Label import Label
 from Components.Pixmap import Pixmap
-from Components.config import config, getConfigListEntry, configfile
+from Components.config import config, getConfigListEntry, configfile, ConfigBoolean, ConfigSelection
 from Components.Input import Input
 
 from Screens.MessageBox import MessageBox
@@ -412,7 +412,7 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 			printl("currentId: " + str(self.currentId), self, "D")
 
 		self.cfglist = []
-		ConfigListScreen.__init__(self, self.cfglist, session)
+		ConfigListScreen.__init__(self, self.cfglist, session, on_change=self.settingChanged)
 
 		self["config"].onSelectionChanged.append(self.updateHelp)
 
@@ -664,6 +664,25 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 			self["btn_red"].hide()
 			self["btn_blueText"].hide()
 			self["btn_blue"].hide()
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def settingChanged(self):
+		"""Rebuild the list: which rows it has depends on some of its values.
+
+		keyLeft() and keyRight() do it themselves. OK does not come through
+		them: the image flips a yes/no, or opens a menu with the choices, and
+		says so only here. Yes/no and choices only: a text or a number changes
+		at every key, and no row depends on one.
+		"""
+		printl("", self, "S")
+
+		current = self["config"].getCurrent()  # None while the pin is not given
+		if current and isinstance(current[1], (ConfigBoolean, ConfigSelection)):
+			self.createSetup()
 
 		printl("", self, "C")
 
