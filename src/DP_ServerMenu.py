@@ -348,7 +348,12 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 		if enteredPin is None:
 			pass
 		else:
-			if int(enteredPin) == int(self.currentPin):
+			try:
+				isCorrect = int(enteredPin) == int(self.currentPin)
+			except ValueError:  # OK with nothing typed, or with letters
+				isCorrect = False
+
+			if isCorrect:
 				self.session.open(MessageBox, "The pin was correct! Switching user.", MessageBox.TYPE_INFO)
 #				if self.isHomeUser:
 #					self.switchUser()
