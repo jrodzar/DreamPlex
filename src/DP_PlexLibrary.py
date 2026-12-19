@@ -1517,10 +1517,10 @@ class PlexLibrary(Screen):
 	#===============================================================================
 	#
 	#===============================================================================
-	def getSharedServerForPlexUser(self):
+	def getSharedServerForPlexUser(self, token=None):
 		printl("", self, "S")
 
-		xmlResponse = self.getXmlTreeFromPlex('/pms/servers')
+		xmlResponse = self.getXmlTreeFromPlex('/pms/servers', token=token)
 
 		printl("", self, "C")
 		return xmlResponse
@@ -1550,11 +1550,15 @@ class PlexLibrary(Screen):
 	#===============================================================================
 	#
 	#===============================================================================
-	def getPlexUserTokenForLocalServerAuthentication(self, ipInConfig):
+	def getPlexUserTokenForLocalServerAuthentication(self, ipInConfig, token=None):
 		printl("", self, "S")
 
 		printl("ipInConfig = " + str(ipInConfig), self, "D")
-		xmlResponse = self.getSharedServerForPlexUser()
+		xmlResponse = self.getSharedServerForPlexUser(token)
+
+		if xmlResponse is False:  # plex.tv out of reach, see getXmlTreeFromPlex()
+			printl("", self, "C")
+			return False
 
 		servers = xmlResponse.findall('Server')
 
@@ -2877,19 +2881,20 @@ class PlexLibrary(Screen):
 	#===============================================================================
 	#
 	#===============================================================================
-	def getXmlTreeFromPlex(self, url, requestType="GET"):
+	def getXmlTreeFromPlex(self, url, requestType="GET", token=None):
 		"""
 		Connect to the my.plexapp.com service and get an XML pages
 		A seperate function is required as interfacing into plex.tv
 		is slightly different than getting a standard URL
 		@input: url to get, whether we need a new token, whether to display on screen err
+		@param token: ask as the user of this token and not as the current one
 		@return: an xml page as string or false
 		"""
 		printl("", self, "S")
 		printl("url = " + PLEXTV_SERVER + url, self, "D")
 		#
 		myplex_header = getPlexHeader(self.g_sessionID)
-		myplex_header['X-Plex-Token'] = str(self.serverConfig_myplexToken)
+		myplex_header['X-Plex-Token'] = str(self.serverConfig_myplexToken if token is None else token)
 
 		# talking to plex.tv over HTTPS can fail or be flaky: plex.tv is a
 		# round-robin of AWS IPs and some may be unreachable from a given

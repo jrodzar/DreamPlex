@@ -92,6 +92,10 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	currentIndexDict = {}
 	isHomeUser = False
 
+	# the switch of user that is under way. The image empties a screen when it
+	# closes it, so an answer that comes after that finds this None
+	userSwitch = None
+
 	#===========================================================================
 	#
 	#===========================================================================
@@ -314,20 +318,64 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 		# TODO add use saved values if we have no internet connection
 
-		xmlResponse = self.plexInstance.switchHomeUser(self.currentHomeUserId, self.currentHomeUserPin)
+		plexInstance = self.plexInstance
+		userId, pin = self.currentHomeUserId, self.currentHomeUserPin
+		self.userSwitch = request = object()
 
-		entryData = (dict(xmlResponse.items()))
-		myId = entryData['id']
-		token = entryData['authenticationToken']
-		title = entryData['title']
+		# two requests to plex.tv, which may be out of reach: off the main loop
+		def work():
+			xmlResponse = plexInstance.switchHomeUser(userId, pin)
+			if xmlResponse is False:
+				return None, plexInstance.getLastErrorMessage()
 
-		self.plexInstance.serverConfig_myplexToken = token
-		accessToken = self.plexInstance.getPlexUserTokenForLocalServerAuthentication(self.plexInstance.g_host)
+			entryData = (dict(xmlResponse.items()))
+			myId = entryData['id']
+			token = entryData['authenticationToken']
+			title = entryData['title']
 
-		if not accessToken:
+			# asked as the new user. The library itself goes on as the old one
+			# until everything is here
+			accessToken = plexInstance.getPlexUserTokenForLocalServerAuthentication(plexInstance.g_host, token)
+			if not accessToken:
+				return None, None
+
+			return (myId, title, token, accessToken), None
+
+		def onDone(result, error):
+			self.onUserSwitched(request, result, error)
+
+		self.startBusy()
+		runInThread(work, onDone)
+
+		printl("", self, "C")
+
+	#===============================================================
+	#
+	#===============================================================
+	def onUserSwitched(self, request, result, error):
+		printl("", self, "S")
+
+		if request is not self.userSwitch:
+			printl("screen closed or another user picked, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
+		self.userSwitch = None
+		self.stopBusy()
+
+		if error is not None:
+			# one of these: an answer of plex.tv without a user in it
+			printl("error while switching user: " + repr(error), self, "E")
+
+		user, message = result or (None, None)
+
+		if user is None:
 			# we get all the restriction data from plex and not from the local server this means that if we ar not connected no data is coming to check, means no restction
-			self.session.open(MessageBox, "No accessToken! Check plex.tv connection and plexPass status.", MessageBox.TYPE_INFO)
+			self.session.open(MessageBox, message or "No accessToken! Check plex.tv connection and plexPass status.", MessageBox.TYPE_INFO)
 		else:
+			myId, title, token, accessToken = user
+
+			self.plexInstance.serverConfig_myplexToken = token
 			self.g_serverConfig.myplexCurrentHomeUser.value = title
 			self.g_serverConfig.myplexCurrentHomeUserAccessToken.value = accessToken
 			self.g_serverConfig.myplexCurrentHomeUserId.value = myId
