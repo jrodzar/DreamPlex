@@ -36,7 +36,7 @@ from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 
-from .__common__ import printl2 as printl, checkXmlFile, getXmlContent, writeXmlContent
+from .__common__ import printl2 as printl, runInThread, checkXmlFile, getXmlContent, writeXmlContent
 from .__init__ import _  # _ is translation
 
 from .DP_ViewFactory import getGuiElements
@@ -65,6 +65,10 @@ except ImportError:
 class DPS_Users(Screen):
 
 	editMode = False
+
+	# the user that waits for plex.tv. In the class: a closed screen has no
+	# attributes of its own any more, and that answer finds this one
+	userRequest = None
 
 	def __init__(self, session, serverID, plexInstance):
 		printl("", self, "S")
@@ -156,6 +160,15 @@ class DPS_Users(Screen):
 	def greenKey(self):
 		printl("", self, "S")
 
+		if self.userRequest is not None:
+			printl("still asking for the last one, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
+		# an edit that came to nothing leaves this on, and the user that is
+		# selected would go when the new one comes
+		self.editMode = False
+
 		self.session.openWithCallback(self.setUsernameCallback, VirtualKeyBoard, title=(_("Enter the username here:")), text="")
 
 		printl("", self, "C")
@@ -165,6 +178,11 @@ class DPS_Users(Screen):
 	#===================================================================
 	def yellowKey(self):
 		printl("", self, "S")
+
+		if self.userRequest is not None:
+			printl("still asking for the last one, leaving ...", self, "D")
+			printl("", self, "C")
+			return
 
 		content = self["content"].getCurrent()
 		currentName = content[2][7]
@@ -200,40 +218,72 @@ class DPS_Users(Screen):
 	#===================================================================
 	def setPinCallback(self, callback=None):
 		printl("", self, "S")
-		foundMatchingUser = False
 
 		if callback is not None:
 			self.pin = str(callback)
 			printl("pin: " + str(self.pin), self, "D")
 
-			xmlResponse = self.plexInstance.getHomeUsersFromPlex()
+			plexInstance, username, pin = self.plexInstance, self.username, self.pin
 
-			if xmlResponse is not False:
-				users = xmlResponse.findall('User')
+			# the one to replace. The selection can move while we wait
+			replacedId = self["content"].getCurrent()[1][7] if self.editMode else None
+			self.userRequest = request = object()
 
-				for user in users:
-					entryData = (dict(user.items()))
-					title = entryData["title"]
-					if self.username == title:
-						printl("", self, "C")
-						userId = entryData["id"]
+			# two requests to plex.tv, which may be out of reach: off the main
+			# loop
+			def work():
+				xmlResponse = plexInstance.getHomeUsersFromPlex()
+				if xmlResponse is False:
+					return None, plexInstance.getLastErrorMessage()
 
-						xmlResponse = self.plexInstance.switchHomeUser(userId, self.pin)
+				for user in xmlResponse.findall('User'):
+					if user.get("title") == username:
+						xmlResponse = plexInstance.switchHomeUser(user.get("id"), pin)
+						if xmlResponse is False:
+							return None, plexInstance.getLastErrorMessage()
 
 						entryData = (dict(xmlResponse.items()))
-						self.authenticationToken = entryData["authenticationToken"]
-						self.myId = entryData["id"]
+						return (entryData["authenticationToken"], entryData["id"]), None
 
-						foundMatchingUser = True
-						break
+				return None, _("The user was not found!")
 
-			if not foundMatchingUser:
-				self.session.open(MessageBox, _("The user was not found!"), MessageBox.TYPE_INFO)
-			else:
-				self.finishUserEntry()
+			def onDone(result, error):
+				self.onUserAsked(request, replacedId, result, error)
+
+			self["btn_greenText"].setText(_("Loading..."))
+			runInThread(work, onDone)
 
 		else:
 			self.abortUserConfiguration()
+
+		printl("", self, "C")
+
+	#===================================================================
+	#
+	#===================================================================
+	def onUserAsked(self, request, replacedId, result, error):
+		printl("", self, "S")
+
+		if request is not self.userRequest:
+			printl("screen closed meanwhile, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
+		self.userRequest = None
+		self["btn_greenText"].setText(_("Add User"))
+
+		if error is not None:
+			# one of these: an answer of plex.tv without a user in it
+			printl("error while asking for the user: " + repr(error), self, "E")
+			self.abortUserConfiguration()
+		else:
+			user, message = result
+
+			if user is None:
+				self.session.open(MessageBox, message, MessageBox.TYPE_INFO)
+			else:
+				self.authenticationToken, self.myId = user
+				self.finishUserEntry(replacedId)
 
 		printl("", self, "C")
 
@@ -251,14 +301,12 @@ class DPS_Users(Screen):
 	#===================================================================
 	#
 	#===================================================================
-	def finishUserEntry(self):
+	def finishUserEntry(self, replacedId):
 		printl("", self, "S")
 		self.session.open(MessageBox, _("Confirmed User from Plex was configured!"), MessageBox.TYPE_INFO)
 
-		if self.editMode:
-			content = self["content"].getCurrent()
-			currentId = content[1][7]
-			self["content"].deleteSelectedUser(currentId)
+		if replacedId is not None:
+			self["content"].deleteSelectedUser(replacedId)
 
 		self["content"].addNewUser(self.username, self.pin, self.authenticationToken, self.myId)
 
