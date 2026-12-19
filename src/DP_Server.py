@@ -42,7 +42,7 @@ from Screens.ChoiceBox import ChoiceBox
 from Screens.InputBox import InputBox
 from Screens.Screen import Screen
 
-from .__common__ import printl2 as printl
+from .__common__ import printl2 as printl, runInThread
 from .__init__ import initServerEntryConfig, _  # _ is translation
 
 from .DP_PlexLibrary import PlexLibrary
@@ -360,6 +360,10 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 	useMappings = False
 	useHomeUsers = False
 	authenticated = False
+
+	# the save that waits for an answer. In the class: a closed screen has no
+	# attributes of its own any more, and that answer finds this one
+	saving = None
 
 	def __init__(self, session, entry, data=None):
 		printl("", self, "S")
@@ -721,38 +725,65 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 	def keySave(self):
 		printl("", self, "S")
 
-		if self.newmode == 1:
-			config.plugins.dreamplex.entriescount.value += 1
-			config.plugins.dreamplex.entriescount.save()
+		if self.saving is not None:
+			printl("already saving, leaving ...", self, "D")
+			printl("", self, "C")
+			return
 
 		#if self.current.machineIdentifier.value == "":
 		from .DP_PlexLibrary import PlexLibrary
-		self.plexInstance = Singleton().getPlexInstance(PlexLibrary(self.session, self.current))
+		plexInstance = Singleton().getPlexInstance(PlexLibrary(self.session, self.current))
 
+		usesPlexTv = self.current.connectionType.value == "2"
+		self.saving = request = object()
+
+		# plex.tv and the server may both be out of reach: off the main loop
+		def work():
+			if usesPlexTv:
+				return plexInstance.getSharedServerForPlexUser()
+
+			url = "%s://%s:%s" % (plexInstance.http, str(plexInstance.g_host), str(plexInstance.serverConfig_port))
+			return plexInstance.getXmlTreeFromUrl(url)
+
+		def onDone(xmlResponse, error):
+			self.onServerAsked(request, plexInstance, xmlResponse, error)
+
+		self["help"].setText(_("Loading..."))
+		runInThread(work, onDone)
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def onServerAsked(self, request, plexInstance, xmlResponse, error):
+		printl("", self, "S")
+
+		if request is not self.saving:
+			printl("screen closed meanwhile, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
+		self.saving = None
+
+		answered = error is None and xmlResponse is not False
 		machineIdentifiers = ""
 
-		if self.current.connectionType.value == "2":
-			xmlResponse = self.plexInstance.getSharedServerForPlexUser()
+		if answered:
 			machineIdentifier = xmlResponse.get("machineIdentifier")
 			if machineIdentifier is not None:
 				machineIdentifiers += machineIdentifier
 
-			servers = xmlResponse.findall("Server")
-			for server in servers:
+			# plex.tv lists the servers of the account
+			for server in xmlResponse.findall("Server"):
 				machineIdentifier = server.get("machineIdentifier")
 				if machineIdentifier is not None:
 					machineIdentifiers += ", " + machineIdentifier
 
-		else:
-			http = self.plexInstance.http
-			url = "%s://%s:%s" % (http, str(self.plexInstance.g_host), str(self.plexInstance.serverConfig_port))
-			xmlResponse = self.plexInstance.getXmlTreeFromUrl(url)
-			machineIdentifier = xmlResponse.get("machineIdentifier")
-
-			if machineIdentifier is not None:
-				machineIdentifiers += xmlResponse.get("machineIdentifier")
-
-		self.current.machineIdentifier.value = machineIdentifiers
+		# remote playback finds the server by this. No answer is no reason to
+		# forget the one we have
+		if machineIdentifiers:
+			self.current.machineIdentifier.value = machineIdentifiers
 		printl("machineIdentifier: " + str(self.current.machineIdentifier.value), self, "D")
 
 		# Only sign in to plex.tv when there is no token yet. Re-authenticating
@@ -763,8 +794,16 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 		needsToken = (self.current.connectionType.value == "2" or self.current.localAuth.value) \
 					and not self.current.myplexToken.value
 
-		if needsToken:
+		# without a token the library has already tried to sign in, see
+		# setMyPlexData(). If nobody answered, trying twice more on the main
+		# loop only freezes the screen
+		signInUnanswered = plexInstance.g_error and plexInstance.getLastResponse() is None
+
+		if needsToken and not signInUnanswered:
 			self.keyBlue()
+		elif signInUnanswered or not answered:
+			message = (_("Error:") + "\n%s") % (plexInstance.lastError or error)
+			self.session.openWithCallback(self.saveNow, MessageBox, message, MessageBox.TYPE_INFO)
 		else:
 			self.saveNow()
 
@@ -775,6 +814,9 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 	#===========================================================================
 	def saveNow(self, retval=None):
 		printl("", self, "S")
+
+		if self.newmode == 1:
+			config.plugins.dreamplex.entriescount.value += 1
 
 		config.plugins.dreamplex.entriescount.save()
 		config.plugins.dreamplex.Entries.save()
@@ -831,6 +873,11 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 	#===========================================================================
 	def keyBlue(self):
 		printl("", self, "S")
+
+		if self.saving is not None:
+			printl("already saving, leaving ...", self, "D")
+			printl("", self, "C")
+			return
 
 		# now that we know the server we establish global plexInstance
 		self.plexInstance = Singleton().getPlexInstance(PlexLibrary(self.session, self.current))

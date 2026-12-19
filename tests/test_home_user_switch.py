@@ -16,8 +16,10 @@ import unittest
 
 try:
 	from tests import helpers
+	from tests.plextvmock import PlexTv
 except ImportError:  # direct invocation from the tests directory
 	import helpers
+	from plextvmock import PlexTv
 
 helpers.setup_environment()
 
@@ -29,38 +31,6 @@ USER = '<user id="%s" title="%s" authenticationToken="plextv-%s"/>'
 # made up: what plex.tv answers to a pin it does not take was not captured
 NO_USER = '<errors><error code="1041">Invalid PIN</error></errors>'
 MY_SERVER = '<MediaContainer><Server localAddresses="%s" accessToken="%s"/></MediaContainer>'
-
-
-class _PlexTv(object):
-	"""plex.tv, as far as HTTPSConnection goes. What it has no answer for
-	cannot be reached."""
-
-	def __init__(self):
-		self.answers, self.asked = {}, []
-
-	def __call__(self, *args, **kwargs):
-		return _Connection(self)
-
-
-class _Connection(object):
-
-	def __init__(self, plextv):
-		self.plextv = plextv
-
-	def request(self, url, method, headers):
-		self.answer = self.plextv.answers.get((url, headers["X-Plex-Token"]))
-		self.plextv.asked.append((method, url, headers["X-Plex-Token"]))
-		if self.answer is None:
-			raise library.socket.error("timed out")
-
-	def getresponse(self):
-		return self
-
-	def read(self):
-		return self.answer.encode("utf-8")
-
-	def close(self):
-		pass
 
 
 class _Label(object):
@@ -108,7 +78,7 @@ class TestTheSwitch(unittest.TestCase):
 			self.addCleanup(setattr, module, name, getattr(module, name))
 		self.threads = []
 		server_menu.runInThread = lambda work, onDone: self.threads.append((work, onDone))
-		library.HTTPSConnection = self.plextv = _PlexTv()
+		library.HTTPSConnection = self.plextv = PlexTv()
 
 		self.plex = helpers.make_plex_instance(myplexToken="owner", myplexHomeUsers=True)
 		self.plex.setAccessTokenHeader(self.plex.g_currentServer, "owner here")
@@ -210,7 +180,7 @@ class TestTheLocalToken(unittest.TestCase):
 
 	def test_plex_tv_out_of_reach_is_no_token(self):
 		self.addCleanup(setattr, library, "HTTPSConnection", library.HTTPSConnection)
-		library.HTTPSConnection = _PlexTv()
+		library.HTTPSConnection = PlexTv()
 		plex = helpers.make_plex_instance(myplexToken="owner")
 		self.assertIs(plex.getPlexUserTokenForLocalServerAuthentication("127.0.0.1"), False)
 

@@ -6,10 +6,10 @@ the settings and deliberately leave `myplexPassword` empty, so the customer's
 password never reaches the box. Runtime honours that (setMyPlexData keeps an
 existing token), but saving the server from the GUI used to sign in again
 unconditionally and failed with "Invalid email, username, or password",
-losing the edit.
+losing the edit. That saving leaves a stored token alone is checked in
+test_server_save.py, on the screen itself.
 """
 
-import ast
 import os
 import unittest
 
@@ -46,33 +46,6 @@ class TestMissingCredentialsGuard(unittest.TestCase):
 
 		self.assertFalse(plex.getNewMyPlexToken())
 		self.assertIn("missing", plex.getLastResponse().lower())
-
-
-class TestSaveDoesNotReauthenticate(unittest.TestCase):
-	"""keySave() may only sign in again when there is no token yet.
-
-	Checked on the source: instantiating the settings screen would need a
-	live enigma2 session, but the decision itself is a plain condition.
-	"""
-
-	def _keySave(self):
-		path = os.path.join(SRC, "DP_Server.py")
-		with open(path, "rb") as handle:
-			tree = ast.parse(handle.read(), filename=path)
-		for node in ast.walk(tree):
-			if isinstance(node, ast.FunctionDef) and node.name == "keySave":
-				return node
-		self.fail("keySave() not found")
-
-	def test_relogin_is_conditional_on_a_missing_token(self):
-		source = ast.dump(self._keySave())
-
-		# the guard has to look at myplexToken, otherwise every save
-		# re-authenticates and provisioned servers cannot be edited
-		self.assertIn("myplexToken", source,
-				"keySave() must check myplexToken before signing in again")
-		self.assertIn("keyBlue", source)
-		self.assertIn("saveNow", source)
 
 
 class TestTokenIsVisible(unittest.TestCase):
