@@ -25,7 +25,9 @@ You should have received a copy of the GNU General Public License
 # IMPORT
 #===============================================================================
 from Plugins.Plugin import PluginDescriptor
+from Screens.MessageBox import MessageBox
 from Screens.Standby import inStandby
+from Tools import Notifications
 
 try:
 	from Components.Network import iNetworkInfo
@@ -180,6 +182,9 @@ def gotThreadMsg(msg):
 				print("dropping mediaplay command ...")
 
 			globalvars.lastKey = data["currentKey"]
+
+		elif command == "showError":
+			Notifications.AddNotification(MessageBox, data["message"], type=MessageBox.TYPE_INFO, timeout=10)
 
 		elif command == "pause":
 			if isinstance(globalvars.global_session.current_dialog, DP_Player):

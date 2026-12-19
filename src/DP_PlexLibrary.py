@@ -1304,7 +1304,15 @@ class PlexLibrary(Screen):
 
 			if resolvedMyPlexAddress is not None:  # this is the case if we come from remote player
 				response = self.getSharedServerForPlexUser()
-				servers = response.findall("Server")
+				if response is False:
+					# out of reach. The token that a screen got for this
+					# address will do: the table is shared, and what is stored
+					# below would erase it. With none we go on without, as the
+					# server may not ask for one at home
+					accessToken = self.get_rawTokenForServer(str(resolvedMyPlexAddress))
+					servers = []
+				else:
+					servers = response.findall("Server")
 				for server in servers:
 					serverMachineIdentifier = server.get("machineIdentifier")
 					if machineIdentifier == serverMachineIdentifier:

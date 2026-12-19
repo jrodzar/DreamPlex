@@ -275,6 +275,9 @@ class RemoteHandler(BaseHTTPRequestHandler):
 				machineIdentifier = params["machineIdentifier"]
 				printl("target machineIdentifier: " + str(machineIdentifier), self, "D")
 
+				played = False
+				reason = None
+
 				for serverConfig in config.plugins.dreamplex.Entries:
 					printl("current machineIdentifier: " + str(serverConfig.machineIdentifier.value), self, "D")
 
@@ -283,9 +286,19 @@ class RemoteHandler(BaseHTTPRequestHandler):
 						printl("we have a match ...", self, "D")
 						self.g_serverConfig = serverConfig
 
-						self.plexInstance = Singleton().getPlexInstance(PlexLibrary(self.session, self.g_serverConfig, self.currentCompleteAddress, machineIdentifier))
+						self.plexInstance = PlexLibrary(self.session, self.g_serverConfig, self.currentCompleteAddress, machineIdentifier)
+						plexTvError = self.plexInstance.lastError
 
 						listViewList, mediaContainer = self.plexInstance.getMixedContentFromSection(self.currentProtocol + "://" + self.currentAddress + ":" + self.currentPort + self.currentKey, fromRemotePlayer=True)
+
+						if not listViewList:
+							# the player can not be opened with nothing to play
+							printl("nothing to play ...", self, "W")
+							reason = plexTvError or self.plexInstance.getLastErrorMessage()
+							continue
+
+						# the player takes its library from here
+						Singleton().getPlexInstance(self.plexInstance)
 
 						autoPlayMode = False
 
@@ -306,9 +319,14 @@ class RemoteHandler(BaseHTTPRequestHandler):
 
 						self.playerCallback(data)
 						self.resetCallback()
+						played = True
 
 					else:
 						printl("no match ...", self, "D")
+
+				if reason is not None and not played:
+					self.playerCallback({"command": "showError", "message": reason})
+					self.resetCallback()
 
 			else:
 				self.response(getOKMsg(), getPlexHeaders())
