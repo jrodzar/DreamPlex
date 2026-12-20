@@ -651,6 +651,8 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 		# do it off the main loop so the GUI stays alive
 		def work():
 			if config.plugins.dreamplex.summerizeSections.value and filterBy is None:
+				# no request in this one, and the Home users want the account
+				self.plexInstance.signIn()
 				return self.plexInstance.getSectionTypes()
 			return self.plexInstance.getAllSections(myFilter=filterBy, serverFilterActive=serverFilterActive)
 
@@ -658,6 +660,7 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 			self.onServerDataReady(serverData, error, initialLoad)
 
 		self.startBusy()
+		self.setTitle(_("Loading..."))  # no skin has the busy widget here
 		runInThread(work, onDone)
 
 		printl("", self, "C")
@@ -668,7 +671,17 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	def onServerDataReady(self, serverData, error, initialLoad=False):
 		printl("", self, "S")
 
+		if self.plexInstance is None:  # the image empties a screen when it closes it
+			printl("screen closed meanwhile, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
 		self.stopBusy()
+		self.setTitle(_("Server Menu"))
+
+		if self.g_serverConfig.myplexHomeUsers.value and self.g_serverConfig.myplexCurrentHomeUser.value == "":
+			# known since the first sign-in, which can have been this one
+			self["text_HomeUser"].setText(self.g_serverConfig.myplexTokenUsername.value)
 
 		if error is not None:
 			printl("error while loading server data: " + str(error), self, "E")

@@ -219,6 +219,21 @@ def runInThread(work, onDone):
 #===============================================================================
 
 
+def callOnMainLoop(function, *args):
+	"""
+	From a worker thread: have this done on the enigma2 main loop. It is done
+	before the onDone of the runInThread() that the thread belongs to.
+	"""
+	if reactor is None:  # no reactor (offline tests), no other thread
+		function(*args)
+	else:
+		reactor.callFromThread(function, *args)
+
+#===============================================================================
+#
+#===============================================================================
+
+
 def fireAndForget(work):
 	"""
 	Run a blocking call in a worker thread and ignore its result. Used for

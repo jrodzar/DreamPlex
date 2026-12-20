@@ -98,7 +98,7 @@ class _Menu(server_menu.DPS_ServerMenu):
 
 	def __init__(self, plex, horizontal):
 		self.widgets, self.session, self.closed = {"menu": _List()}, _Session(), False
-		self.plexInstance = plex
+		self.plexInstance, self.g_serverConfig = plex, plex.g_serverConfig
 		self.g_horizontal_menu = horizontal
 		if horizontal:
 			self.setHorMenuElements(depth=2)
@@ -118,6 +118,9 @@ class _Menu(server_menu.DPS_ServerMenu):
 		pass
 
 	stopBusy = startBusy
+
+	def setTitle(self, title):
+		pass
 
 	def close(self, *args):
 		self.closed = True

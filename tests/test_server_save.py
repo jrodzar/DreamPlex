@@ -8,7 +8,11 @@ screen stood still for two attempts of 8 seconds or more, and then ended in an
 exception, with the edit lost. A new server was counted before
 asking, so the count was one ahead of the list from then on.
 
-Read in the code on 2026-12-19; not seen on a receiver.
+The blue key (a new token) and the yellow one (the token for this server, or the
+folders of its sections) asked on the main loop as well.
+
+Read in the code on 2026-12-19 and 2026-12-20. Saving was seen on a receiver
+(SF8008, OpenATV 7.6.0 and 8.0.1, 2026-12-19); the keys were not.
 """
 from __future__ import absolute_import
 
@@ -42,11 +46,17 @@ class _Help(object):
 class _Session(object):
 
 	def __init__(self):
-		self.messages = []
+		self.messages, self.mappings = [], []
 
 	def openWithCallback(self, callback, screen, text, *args):
 		assert screen is server.MessageBox, screen
 		self.messages.append((text, callback))
+
+	def open(self, screen, *args):
+		if screen is server.DPS_Mappings:
+			self.mappings.append(args)
+		else:
+			self.openWithCallback(None, screen, *args)
 
 
 class _Settings(server.DPS_ServerConfig):
@@ -54,11 +64,13 @@ class _Settings(server.DPS_ServerConfig):
 
 	def __init__(self, entry, newmode=0):
 		self.session, self.help, self.closed = _Session(), _Help(), 0
-		self.current, self.newmode = entry, newmode
+		self.current, self.newmode, self.currentId = entry, newmode, 3
 
 	def __getitem__(self, name):
-		assert name == "help", name
-		return self.help
+		return {"help": self.help, "config": self}[name]
+
+	def getCurrent(self):  # the row
+		return "", None, _Help.text
 
 	def close(self):
 		self.closed += 1
@@ -143,11 +155,13 @@ class TestAServerOfPlexTv(_Case):
 		self.plextv.answers[(SIGN_IN, None)] = "<errors><error>Invalid email, username, or password.</error></errors>"
 		self.open(myplexUsername="someone", myplexPassword="made up").keySave()
 		self.answer()
+		self.answer()  # and then what the blue key does
 		self.says("Invalid email")
 		self.saved("stored")
 
 	def test_nothing_to_sign_in_with(self):
 		self.open(myplexUsername="someone").keySave()
+		self.answer()
 		self.answer()
 		self.says("password missing")
 		self.saved("stored")
@@ -174,6 +188,17 @@ class TestAServerAtHome(_Case):
 		self.saved("stored")
 		self.assertEqual(self.screen.session.messages, [])
 
+	def test_with_the_account_for_the_first_time(self):
+		# the server is asked with the token that has just come
+		self.plextv.answers[(SIGN_IN, None)] = '<user id="7" authenticationToken="token"/>'
+		self.mock.add_xml("/", '<MediaContainer machineIdentifier="home"/>')
+		self.open(connectionType="0", host=self.mock.host, port=self.mock.port, localAuth=True,
+			myplexUsername="someone", myplexPassword="made up").keySave()
+		self.answer()
+		self.saved("home")
+		self.assertEqual((self.plextv.asked, self.entry.myplexToken.value), ([SIGNED_IN], "token"))
+		self.assertEqual([record["headers"].get("x-plex-token") for record in self.mock.requests], ["token"])
+
 	def test_with_the_account_and_plex_tv_out_of_reach(self):
 		self.mock.add_xml("/", '<MediaContainer machineIdentifier="home"/>')
 		self.open(connectionType="0", host=self.mock.host, port=self.mock.port, localAuth=True,
@@ -190,10 +215,11 @@ class TestWhileItWaits(_Case):
 		self.open(myplexToken="token").keySave()
 		self.assertEqual((self.plextv.asked, len(self.threads), self.screen.help.text), ([], 1, "Loading..."))
 
-	def test_green_and_blue_do_nothing_more(self):
-		self.open(newmode=1, myplexToken="token").keySave()
-		self.screen.keySave()
-		self.screen.keyBlue()
+	def test_the_colour_keys_do_nothing_more(self):
+		self.open(newmode=1, myplexToken="token", localAuth=True).keySave()
+		self.screen.useHomeUsers = True
+		for key in (self.screen.keySave, self.screen.keyBlue, self.screen.keyYellow, self.screen.keyRed):
+			key()
 		self.assertEqual((len(self.threads), self.plextv.asked, self.screen.session.messages), (1, [], []))
 		self.answer()
 		self.says("timed out")
@@ -213,6 +239,88 @@ class TestWhileItWaits(_Case):
 			self.assertEqual(self.entry.machineIdentifier.value, "stored")
 
 
+class TestTheBlueKey(_Case):
+	"""A new token, with the user and the password that are there."""
+
+	def press(self, **values):
+		self.open(myplexUsername="someone", myplexPassword="made up", **values).keyBlue()
+		self.assertEqual((self.plextv.asked, len(self.threads), self.screen.help.text), ([], 1, "Loading..."))
+
+	def test_plex_tv_answers(self):
+		self.plextv.answers[(SIGN_IN, None)] = '<user id="7" authenticationToken="new"/>'
+		self.press(myplexToken="old")
+		self.answer()
+		self.says("new \nfor the user:\nsomeone \nwith the id:\n7")
+		self.assertEqual((self.writes, self.entry.myplexToken.value), (["edited"], "new"))
+
+	def test_out_of_reach_with_a_token_and_without(self):
+		# one attempt: without a token there were two, 20 seconds each
+		for token in ("old", ""):
+			del self.plextv.asked[:], self.writes[:]
+			self.press(myplexToken=token)
+			self.answer()
+			self.says("timed out")
+			self.assertEqual((self.plextv.asked, self.entry.myplexToken.value), ([SIGNED_IN], token))
+
+	def test_exit_is_the_end_of_it(self):
+		self.plextv.answers[(SIGN_IN, None)] = '<user id="7" authenticationToken="new"/>'
+		self.press()
+		messages = self.screen.session.messages
+		self.screen.__dict__.clear()
+		self.entry.myplexUsername.value = "before the edit"  # what the image does with EXIT
+		self.answer()
+		self.assertEqual((self.writes, messages, self.entry.myplexToken.value), ([], [], ""))
+
+
+class TestTheYellowKey(_Case):
+
+	def press(self, **values):
+		self.open(connectionType="0", localAuth=True, myplexUsername="someone", myplexPassword="made up", **values).keyYellow()
+		self.assertEqual((self.plextv.asked, len(self.threads), self.screen.help.text), ([], 1, "Loading..."))
+
+	def ends(self, expected):
+		"""One message, and the screen stays as it was."""
+		self.answer()
+		self.assertEqual([expected in text for text, callback in self.screen.session.messages], [True], self.screen.session.messages)
+		self.assertEqual((self.writes, self.screen.closed, self.screen.help.text), ([], 0, _Help.text))
+
+	def test_the_token_for_this_server(self):
+		self.plextv.answers[(SIGN_IN, None)] = '<user id="7" authenticationToken="token"/>'
+		self.plextv.answers[(SERVERS, "token")] = '<MediaContainer><Server localAddresses="127.0.0.1" accessToken="here"/></MediaContainer>'
+		self.press()
+		self.ends("here \nfor the user:\nsomeone")
+		self.assertEqual(self.entry.myplexLocalToken.value, "here")
+
+	def test_plex_tv_out_of_reach_with_a_token_and_without(self):
+		for token, asked in (("token", [ASKED] * 2), ("", [SIGNED_IN])):
+			del self.plextv.asked[:]
+			self.press(myplexToken=token)
+			self.ends("timed out")
+			self.assertEqual((self.plextv.asked, self.entry.myplexLocalToken.value), (asked, ""))
+
+	def test_the_folders_of_the_sections(self):
+		mock = plexmock.MockPMS().start()
+		self.addCleanup(mock.stop)
+		screen = self.open(connectionType="0", host=mock.host, port=mock.port)
+		screen.useMappings = True
+		for expected in ([], ["/films/"]):  # a server that says nothing, and one that does
+			if expected:
+				mock.add_xml("/library/sections", '<MediaContainer><Directory><Location path="/films"/></Directory></MediaContainer>')
+			screen.keyYellow()
+			asked = len(mock.requests)
+			self.answer()
+			self.assertEqual((len(mock.requests) - asked, screen.session.mappings.pop()), (1, (3, expected)))
+		self.assertEqual(screen.help.text, _Help.text)
+
+	def test_exit_is_the_end_of_it(self):
+		self.plextv.answers[(SERVERS, "token")] = '<MediaContainer><Server localAddresses="127.0.0.1" accessToken="here"/></MediaContainer>'
+		self.press(myplexToken="token")
+		messages = self.screen.session.messages
+		self.screen.__dict__.clear()
+		self.answer()
+		self.assertEqual((messages, self.entry.myplexLocalToken.value), ([], ""))
+
+
 class TestANewServer(_Case):
 	"""The count says how many entries are read at the next start."""
 
@@ -226,6 +334,7 @@ class TestANewServer(_Case):
 	def test_it_counts_when_the_blue_key_saves_it(self):
 		self.plextv.answers[(SIGN_IN, None)] = '<user id="7" authenticationToken="token"/>'
 		self.open(newmode=1, myplexToken="old", myplexUsername="someone", myplexPassword="made up").keyBlue()
+		self.answer()
 		self.says("token")
 		self.assertEqual(self.count.value, 6)
 

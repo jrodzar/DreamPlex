@@ -50,6 +50,7 @@ except:
 	from urlparse import urljoin
 
 from base64 import b64encode
+from threading import Lock
 from Components.config import config
 from random import seed
 from Tools.Directories import fileExists, copyfile
@@ -57,7 +58,7 @@ from Tools.Directories import fileExists, copyfile
 from Screens.Screen import Screen
 
 from .__plugin__ import getPlugin, Plugin
-from .__common__ import printl2 as printl, getXmlContent, getPlexHeader, encodeThat, getUUID, newPlaybackId, revokeCacheFiles, boxSupportsHdr
+from .__common__ import printl2 as printl, getXmlContent, getPlexHeader, encodeThat, getUUID, newPlaybackId, revokeCacheFiles, boxSupportsHdr, callOnMainLoop
 from . import _, defaultPluginFolderPath  # _ is translation
 
 #===============================================================================
@@ -187,6 +188,10 @@ class PlexLibrary(Screen):
 	lastHeaderForServer = None
 	lastResponse = None
 	lastError = None
+	# there is a plex.tv account and no token yet, see signIn()
+	needsSignIn = False
+	# the requests to the server go with the token of the account
+	headerIsOfAccount = False
 	fallback = ""
 	http = "http"
 
@@ -203,6 +208,7 @@ class PlexLibrary(Screen):
 		Screen.__init__(self, session)
 
 		self.g_error = False
+		self.signInLock = Lock()
 		printl("running on " + str(sys.version_info), self, "I")
 
 		# per-address cache of section uuid -> numeric section id
@@ -1266,26 +1272,41 @@ class PlexLibrary(Screen):
 		self.g_myplex_password = self.g_serverConfig.myplexPassword.value
 		self.g_myplex_url = self.g_serverConfig.myplexUrl.value
 
-		if self.serverConfig_myplexToken == "":
-			printl("serverconfig: " + str(self.g_serverConfig), self, "D")
-			self.serverConfig_myplexToken = self.getNewMyPlexToken()
-
-			if self.serverConfig_myplexToken is False:
-				self.g_error = True
-
-			else:
-				self.g_serverConfig.myplexTokenUsername.value = self.g_myplex_username
-				self.g_serverConfig.myplexTokenUsername.save()
-				self.g_serverConfig.myplexToken.value = self.serverConfig_myplexToken
-				self.g_serverConfig.myplexToken.save()
-
-		else:
-			self.serverConfig_myplexToken = self.g_serverConfig.myplexToken.value
+		# signing in takes as long as plex.tv takes, and this is the main loop:
+		# the first request does it, see signIn()
+		self.needsSignIn = self.serverConfig_myplexToken == ""
 
 		printl("plex.tvUrl: " + str(self.g_myplex_url), self, "D")
 		printl("plex.tv_username: " + str(self.g_myplex_username), self, "D", True, 10)
 		printl("plex.tv_password: " + str(self.g_myplex_password), self, "D", True, 6)
 		printl("plex.tv_token: " + str(self.serverConfig_myplexToken), self, "D", True, 6)
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def signIn(self, again=False):
+		"""
+		Sign in to plex.tv if there is no token yet. The requests do it by
+		themselves. Never on the main loop: it takes 20 seconds or more if plex.tv
+		does not answer.
+		@param again: also if plex.tv did not answer the last time
+		"""
+		printl("", self, "S")
+
+		with self.signInLock:
+			if self.needsSignIn and (again or not self.g_error):
+				self.serverConfig_myplexToken = self.getNewMyPlexToken()
+				self.g_error = self.serverConfig_myplexToken is False
+
+				# asking again is no use if plex.tv said no
+				self.needsSignIn = self.g_error and self.lastResponse is None
+
+				# not if it is the one of a Home user by now
+				if self.headerIsOfAccount:
+					self.setAccessTokenHeader(str(self.g_currentServer), self.serverConfig_myplexToken)
+					self.headerIsOfAccount = True
 
 		printl("", self, "C")
 
@@ -1298,6 +1319,7 @@ class PlexLibrary(Screen):
 		self.g_serverDict = {}
 
 		accessToken = None
+		headerIsOfAccount = False
 
 		if self.serverConfig_connectionType == "2":  # plex.tv
 			printl("Adding plex.tv as server location", self, "D")
@@ -1361,9 +1383,11 @@ class PlexLibrary(Screen):
 					# this is the normal owner token
 					#self.g_myplex_accessTokenDict[str(self.g_currentServer)] = self.serverConfig_myplexToken
 					accessToken = self.serverConfig_myplexToken
+					headerIsOfAccount = True
 
 		# now we genereate and store all headers that are needed
 		self.setAccessTokenHeader(address=str(self.g_currentServer), accessToken=accessToken)
+		self.headerIsOfAccount = headerIsOfAccount
 
 		printl("DreamPlex -> serverList is " + str(self.g_serverDict), self, "D")
 		printl("", self, "C")
@@ -1382,6 +1406,8 @@ class PlexLibrary(Screen):
 	#===========================================================================
 	def setAccessTokenHeader(self, address, accessToken, serverVersion=None):
 		printl("", self, "S")
+
+		self.headerIsOfAccount = False
 
 		#if address not in self.g_myplex_accessTokenDict:
 		self.g_myplex_accessTokenDict[address] = {}
@@ -1627,13 +1653,16 @@ class PlexLibrary(Screen):
 	#============================================================================
 	def getNewMyPlexToken(self):
 		"""
-		Get a new plex.tv Token from plex.tv API
+		Get a new plex.tv Token from plex.tv API. Never on the main loop, see
+		signIn()
 		@input: nothing
-		@return: plex.tv token
+		@return: plex.tv token, or False. Then lastResponse is what plex.tv said,
+			and None if nobody answered: lastError tells why
 		"""
 		printl("", self, "S")
 
 		printl("Getting new token", self, "I")
+		self.lastResponse = None
 
 		# `(user or password) == ""` only caught an empty USERNAME: with a user
 		# set and no password it evaluated the username, so we went on to send
@@ -1662,7 +1691,7 @@ class PlexLibrary(Screen):
 			conn.request(url="/users/sign_in.xml", method="POST", headers=myplex_header)
 			data = conn.getresponse()
 			response = data.read()
-		except (ssl.SSLError, socket.error) as e:
+		except Exception as e:
 			self.lastError = _("Could not reach plex.tv:\n%s") % str(e)
 			printl("plex.tv sign_in failed: " + str(e), self, "W")
 			printl("", self, "C")
@@ -1689,17 +1718,32 @@ class PlexLibrary(Screen):
 		else:
 			self.serverConfig_myplexToken = token
 			self.serverConfig_myplexId = myId
-			self.g_serverConfig.myplexTokenUsername.value = self.g_myplex_username
-			self.g_serverConfig.myplexTokenUsername.save()
-			self.g_serverConfig.myplexToken.value = self.serverConfig_myplexToken
-			self.g_serverConfig.myplexToken.save()
-			self.g_serverConfig.myplexId.value = self.serverConfig_myplexId
-			self.g_serverConfig.myplexId.save()
+			callOnMainLoop(self.storeMyPlexToken, token, myId)
 
 		printl("token: " + token, self, "D", True, 8)
 		printl("id: " + str(myId), self, "D")
 		printl("", self, "C")
 		return token
+
+	#============================================================================
+	#
+	#============================================================================
+	def storeMyPlexToken(self, token, myId):
+		printl("", self, "S")
+
+		settings = self.g_serverConfig
+
+		# the settings can change while plex.tv answers, or go back to what they
+		# were: the token of one account is not stored with the user of another
+		if (settings.myplexUsername.value, settings.myplexPassword.value) == (self.g_myplex_username, self.g_myplex_password):
+			settings.myplexTokenUsername.value = self.g_myplex_username
+			settings.myplexTokenUsername.save()
+			settings.myplexToken.value = token
+			settings.myplexToken.save()
+			settings.myplexId.value = myId
+			settings.myplexId.save()
+
+		printl("", self, "C")
 
 	#============================================================================
 	#
@@ -1716,6 +1760,9 @@ class PlexLibrary(Screen):
 	def doRequest(self, url, myType="GET", extraHeaders=None):
 		printl("", self, "S")
 		printl("url: " + str(url), self, "D")
+
+		# whatever comes of it: the server may not ask for a token at home
+		self.signIn()
 
 		currentUrl = url
 		redirectsLeft = 3
@@ -2900,7 +2947,15 @@ class PlexLibrary(Screen):
 		"""
 		printl("", self, "S")
 		printl("url = " + PLEXTV_SERVER + url, self, "D")
-		#
+
+		if token is None:
+			self.signIn(again=True)
+
+			if self.needsSignIn:
+				# nobody answered, and there is nothing to ask without a token
+				printl("", self, "C")
+				return False
+
 		myplex_header = getPlexHeader(self.g_sessionID)
 		myplex_header['X-Plex-Token'] = str(self.serverConfig_myplexToken if token is None else token)
 

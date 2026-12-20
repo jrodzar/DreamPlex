@@ -137,6 +137,12 @@ class TestRemotePlayback(unittest.TestCase):
 			self.assertEqual(self.tokens(), set(["browsing"]))
 			self.assertEqual(self.inUse.get_rawTokenForServer(address), "browsing")
 
+	def test_the_account_can_not_sign_in_and_the_server_wants_a_token(self):
+		self.mock.add_error(KEY, 401)
+		self.add("0", localAuth=True, myplexUsername="someone", myplexPassword="made up")
+		self.says(self.play(), "timed out")
+		self.assertEqual([path for method, path, token in self.plextv.asked], ["/users/sign_in.xml"])
+
 	def test_a_server_that_sends_nothing(self):
 		self.mock.add_error(KEY, 401)
 		self.add("0")

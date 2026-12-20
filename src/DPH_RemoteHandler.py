@@ -287,6 +287,7 @@ class RemoteHandler(BaseHTTPRequestHandler):
 						self.g_serverConfig = serverConfig
 
 						self.plexInstance = PlexLibrary(self.session, self.g_serverConfig, self.currentCompleteAddress, machineIdentifier)
+						self.plexInstance.signIn()
 						plexTvError = self.plexInstance.lastError
 
 						listViewList, mediaContainer = self.plexInstance.getMixedContentFromSection(self.currentProtocol + "://" + self.currentAddress + ":" + self.currentPort + self.currentKey, fromRemotePlayer=True)
