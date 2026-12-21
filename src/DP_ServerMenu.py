@@ -96,6 +96,10 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	# closes it, so an answer that comes after that finds this None
 	userSwitch = None
 
+	# the list on its way after an OK, until it is shown or EXIT drops it. The
+	# same here: an answer for a screen already closed finds this None
+	pendingLoad = None
+
 	#===========================================================================
 	#
 	#===========================================================================
@@ -418,6 +422,13 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	def okbuttonClick(self):
 		printl("", self, "S")
 
+		if self.pendingLoad is not None:
+			# the answer to the last OK is still on its way: a second request
+			# would count one more level, and one more EXIT to leave
+			printl("still loading, OK ignored", self, "D")
+			printl("", self, "C")
+			return
+
 		self.currentMenuDataDict[self.menuStep] = self.g_serverDataMenu
 		printl("currentMenuDataDict: " + str(self.currentMenuDataDict), self, "D")
 
@@ -616,6 +627,16 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	#===========================================================================
 	def cancel(self):
 		printl("", self, "S")
+
+		if self.pendingLoad is not None:
+			# EXIT before the answer came: the screen still shows the list the
+			# request started from, and goes back from it as if OK had not been
+			# pressed. The answer is dropped when it comes: shown, it would
+			# change the list under a level count that no longer matches it
+			self.pendingLoad = None
+			self.stopBusy()
+			self.setTitle(_("Server Menu"))
+
 		self.menuStep -= 1
 		printl("menuStep: " + str(self.menuStep), self, "D")
 
@@ -656,7 +677,13 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 				return self.plexInstance.getSectionTypes()
 			return self.plexInstance.getAllSections(myFilter=filterBy, serverFilterActive=serverFilterActive)
 
+		load = self.pendingLoad = object()
+
 		def onDone(serverData, error):
+			if self.pendingLoad is not load:
+				printl("EXIT dropped this request, its answer is ignored", self, "D")
+				return
+			self.pendingLoad = None  # before: the first list may press OK by itself
 			self.onServerDataReady(serverData, error, initialLoad)
 
 		self.startBusy()
@@ -716,8 +743,18 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 	def getFilterData(self, entryData):
 		printl("", self, "S")
 
+		load = self.pendingLoad = object()
+
+		def onDone(menuData, error):
+			if self.pendingLoad is not load:
+				printl("EXIT dropped this request, its answer is ignored", self, "D")
+				return
+			self.pendingLoad = None
+			self.onFilterDataReady(menuData, error)
+
 		self.startBusy()
-		runInThread(lambda: self.plexInstance.getSectionFilter(entryData), self.onFilterDataReady)
+		self.setTitle(_("Loading..."))  # no skin has the busy widget here
+		runInThread(lambda: self.plexInstance.getSectionFilter(entryData), onDone)
 
 		printl("", self, "C")
 
@@ -728,6 +765,7 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 		printl("", self, "S")
 
 		self.stopBusy()
+		self.setTitle(_("Server Menu"))
 
 		if error is not None:
 			printl("error while loading filter data: " + str(error), self, "E")
