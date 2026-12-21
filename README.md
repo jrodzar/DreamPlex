@@ -82,7 +82,14 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   down, and a sync that gets no sections ends with the reason too; a server
   set up by name is asked itself whether it is online, not google.com; the OK
   key redraws the rows of a server's settings; without the pin, a protected
-  server's settings no longer stay open (v2.3.27).
+  server's settings no longer stay open (v2.3.27); signing in to plex.tv
+  no longer holds up the GUI - opening, saving or syncing a server, and the
+  yellow and blue keys of its settings, keep the remote answering while
+  plex.tv is asked, and say why when it does not answer - and saving a
+  server's settings no longer depends on plex.tv answering (v2.3.28).
+* **Plex Home users**: OK with no pin, switching user and adding one with
+  plex.tv out of reach get a message instead of an exception, and a failed
+  switch leaves the user as it was (v2.3.28).
 * **Version dialog**: fixed on Python 2 (v2.3.3); versions name their HDR
   kind, and screens without HDR get SDR first (v2.3.23).
 * **Lists**: going back up a level no longer hands the player the wrong list
@@ -197,10 +204,16 @@ Known limitations
   unreachable or the connection is flaky, so a *plex.tv* connection type
   can time out (the box's plain TLS to other hosts is fine — this is
   network reachability to plex.tv, not OpenSSL). The plugin retries
-  once and then reports the error; up to v2.3.26 enigma2 itself could go
-  down there. Reliable workaround: use an **IP/DNS** connection to the
-  server with the **Access Token** field filled — direct HTTP to the PMS is
-  unaffected.
+  once and then reports the error, about 20 seconds later; from v2.3.28 the
+  GUI keeps answering meanwhile. Before, it stood still for that time, and
+  up to v2.3.27 some of those places took enigma2 down. Reliable
+  workaround: use an **IP/DNS** connection to the server with the
+  **Access Token** field filled — direct HTTP to the PMS is unaffected.
+* **Playing from the Plex app of a phone** (the *Activate Remote Player*
+  setting, off by default) is not expected to work on the Python 3
+  images: the box stops announcing itself and its answers to the phone go
+  out empty. It has only been tried with a stand-in for a phone. Plex's own
+  phone apps since version 2025.10 do not seem to offer it any more.
 
 Development
 -----------
