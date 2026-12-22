@@ -94,7 +94,7 @@ config.plugins.dreamplex.pluginfolderpath = ConfigDirectory(default=defaultPlugi
 config.plugins.dreamplex.skinfolderpath = ConfigDirectory(default=defaultSkinsFolderPath)
 
 config.plugins.dreamplex.remoteAgent = ConfigYesNo()
-config.plugins.dreamplex.remotePort = ConfigInteger(default=32400, limits=(1, 65555))
+config.plugins.dreamplex.remotePort = ConfigInteger(default=32400, limits=(1, 65535))
 config.plugins.dreamplex.seekTime = ConfigInteger(default=5, limits=(1, 30))
 
 config.plugins.dreamplex.logfolderpath = ConfigDirectory(default=defaultLogFolderPath, visible_width=50)
@@ -176,7 +176,7 @@ def initServerEntryConfig():
 	config.plugins.dreamplex.Entries[i].connectionType = ConfigSelection(default="0", choices=[("0", _("IP")), ("1", _("DNS")), ("2", _("plex.tv"))])
 	config.plugins.dreamplex.Entries[i].ip = ConfigIP(default=defaultIp)
 	config.plugins.dreamplex.Entries[i].dns = ConfigText(default="my.dns.url", visible_width=50, fixed_size=False)
-	config.plugins.dreamplex.Entries[i].port = ConfigInteger(default=defaultPort, limits=(1, 65555))
+	config.plugins.dreamplex.Entries[i].port = ConfigInteger(default=defaultPort, limits=(1, 65535))
 	config.plugins.dreamplex.Entries[i].playbackType = ConfigSelection(default="0", choices=[("0", _("Streamed")), ("1", _("Transcoded")), ("2", _("Direct Local"))])
 	config.plugins.dreamplex.Entries[i].localAuth = ConfigYesNo()
 	config.plugins.dreamplex.Entries[i].machineIdentifier = ConfigText(visible_width=50, fixed_size=False)

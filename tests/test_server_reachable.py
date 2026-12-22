@@ -69,9 +69,20 @@ class TestAskingAnAddress(unittest.TestCase):
 	def test_nobody_listens(self):
 		self.assertIs(common.testPlexConnectivity("127.0.0.1", _closed_port()), False)
 
-	def test_a_port_the_settings_allow_and_the_network_does_not(self):
-		# the limit of the setting is 65555. An offline server, not a crash
+	def test_a_port_the_settings_allowed_and_the_network_does_not(self):
+		# the limit of the setting was 65555 up to 2.3.28, and only what is
+		# typed is cut down to the limit. An offline server, not a crash
 		self.assertIs(common.testPlexConnectivity("127.0.0.1", 65555), False)
+
+
+class TestThePortsInTheSettings(unittest.TestCase):
+
+	def test_the_highest_one_is_the_highest_there_is(self):
+		"""The limit was 65555. OpenATV cuts what is typed down to the limit
+		(an 8 typed over the first digit of 08096 makes 88096), so a slip of
+		the remote left a port no connection can be opened to."""
+		self.assertEqual(helpers.make_server_config().port.limits, (1, 65535))
+		self.assertEqual(helpers.get_config().plugins.dreamplex.remotePort.limits, (1, 65535))
 
 
 class TestEnteringAServer(unittest.TestCase):
@@ -164,6 +175,9 @@ class TestEnteringAServer(unittest.TestCase):
 		self.addCleanup(mock.stop)
 		self.assertEqual(self.enter("1", mock.port, common.testPlexConnectivity), ["DPS_ServerMenu"])
 		self.assertEqual(self.enter("1", _closed_port(), common.testPlexConnectivity), ["offline"])
+
+	def test_a_port_saved_under_the_old_limit_gets_the_dialog(self):
+		self.assertEqual(self.enter("0", 65555, common.testPlexConnectivity), ["offline"])
 
 	def test_one_set_up_by_ip_is_asked_as_before(self):
 		self.assertEqual(self.enter("0", 32400, self.stand_in(True)), ["DPS_ServerMenu"])
