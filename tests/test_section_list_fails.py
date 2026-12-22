@@ -139,7 +139,7 @@ class _Menu(server_menu.DPS_ServerMenu):
 		return [row[0] for row in self["menu"].list]
 
 
-def _run_at_once(work, onDone):
+def _run_at_once(work, onDone, screen=None):
 	"""runInThread() without the thread. Only what fails in work() is handed
 	over as an error: what fails on the screen fails the test."""
 	try:

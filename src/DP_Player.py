@@ -415,7 +415,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 			plex.setPlaybackType(str(self.playbackMode))
 			return plex.getMediaOptionsToPlay(self.media_id, server, False, myType=selection[1]['tagType'])
 
-		runInThread(work, self.onMediaOptionsReady)
+		runInThread(work, self.onMediaOptionsReady, screen=self)
 
 		printl("", self, "C")
 
@@ -518,7 +518,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		def work():
 			return Singleton().getPlexInstance().playLibraryMedia(self.media_id, mediaFileUrl, isExtraData=isExtraData)
 
-		runInThread(work, self.onPlayerDataReady)
+		runInThread(work, self.onPlayerDataReady, screen=self)
 
 		printl("", self, "C")
 

@@ -97,7 +97,7 @@ class TestAddingAUser(unittest.TestCase):
 		for module, name in ((library, "HTTPSConnection"), (users, "runInThread")):
 			self.addCleanup(setattr, module, name, getattr(module, name))
 		self.threads = []
-		users.runInThread = lambda work, onDone: self.threads.append((work, onDone))
+		users.runInThread = lambda work, onDone, screen=None: self.threads.append((work, onDone))
 		library.HTTPSConnection = self.plextv = PlexTv()
 
 		folder = tempfile.mkdtemp()

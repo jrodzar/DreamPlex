@@ -50,7 +50,7 @@ class _Case(unittest.TestCase):
 		library.HTTPSConnection = self.plextv = PlexTv()
 		self.main_loop, self.threads = [], []
 		library.callOnMainLoop = lambda function, *args: self.main_loop.append((function, args))
-		server_menu.runInThread = lambda work, onDone: self.threads.append((work, onDone))
+		server_menu.runInThread = lambda work, onDone, screen=None: self.threads.append((work, onDone))
 		self.mock = MockPMS().start()
 		self.addCleanup(self.mock.stop)
 		self.mock.add_xml(AT_HOME, MOVIES)

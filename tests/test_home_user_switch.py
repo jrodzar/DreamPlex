@@ -77,7 +77,7 @@ class TestTheSwitch(unittest.TestCase):
 		for module, name in ((library, "HTTPSConnection"), (server_menu, "runInThread")):
 			self.addCleanup(setattr, module, name, getattr(module, name))
 		self.threads = []
-		server_menu.runInThread = lambda work, onDone: self.threads.append((work, onDone))
+		server_menu.runInThread = lambda work, onDone, screen=None: self.threads.append((work, onDone))
 		library.HTTPSConnection = self.plextv = PlexTv()
 
 		self.plex = helpers.make_plex_instance(myplexToken="owner", myplexHomeUsers=True)

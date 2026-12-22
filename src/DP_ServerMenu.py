@@ -349,7 +349,7 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 			self.onUserSwitched(request, result, error)
 
 		self.startBusy()
-		runInThread(work, onDone)
+		runInThread(work, onDone, screen=self)
 
 		printl("", self, "C")
 
@@ -688,7 +688,7 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 		self.startBusy()
 		self.setTitle(_("Loading..."))  # no skin has the busy widget here
-		runInThread(work, onDone)
+		runInThread(work, onDone, screen=self)
 
 		printl("", self, "C")
 
@@ -754,7 +754,7 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 		self.startBusy()
 		self.setTitle(_("Loading..."))  # no skin has the busy widget here
-		runInThread(lambda: self.plexInstance.getSectionFilter(entryData), onDone)
+		runInThread(lambda: self.plexInstance.getSectionFilter(entryData), onDone, screen=self)
 
 		printl("", self, "C")
 

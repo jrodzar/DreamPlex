@@ -71,7 +71,7 @@ class _Case(unittest.TestCase):
 		self.addCleanup(setattr, option, "value", option.value)
 		self.addCleanup(setattr, server_menu, "runInThread", server_menu.runInThread)
 		self.pending = []
-		server_menu.runInThread = lambda work, onDone: self.pending.append((work, onDone))
+		server_menu.runInThread = lambda work, onDone, screen=None: self.pending.append((work, onDone))
 
 	def new_menu(self, horizontal):
 		"""A menu whose first list is on its way."""

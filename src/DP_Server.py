@@ -741,7 +741,7 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 			onAnswer(result, error)
 
 		self["help"].setText(_("Loading..."))
-		runInThread(work, onDone)
+		runInThread(work, onDone, screen=self)
 
 		printl("", self, "C")
 

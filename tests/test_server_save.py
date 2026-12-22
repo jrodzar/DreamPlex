@@ -82,7 +82,7 @@ class _Case(unittest.TestCase):
 		for owner, name in ((library, "HTTPSConnection"), (server, "runInThread"), (server.configfile, "save")):
 			self.addCleanup(setattr, owner, name, getattr(owner, name))
 		self.threads, self.writes = [], []
-		server.runInThread = lambda work, onDone: self.threads.append((work, onDone))
+		server.runInThread = lambda work, onDone, screen=None: self.threads.append((work, onDone))
 		server.configfile.save = lambda: self.writes.append(self.entry.name.value)
 		library.HTTPSConnection = self.plextv = PlexTv()
 		self.count = helpers.get_config().plugins.dreamplex.entriescount

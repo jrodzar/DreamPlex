@@ -52,7 +52,7 @@ def _fireAndForget(*args, **kwargs):
 	pass
 
 
-def _runInThread(work, callback):
+def _runInThread(work, callback, screen=None):
 	PENDING.append(callback)
 
 

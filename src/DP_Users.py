@@ -251,7 +251,7 @@ class DPS_Users(Screen):
 				self.onUserAsked(request, replacedId, result, error)
 
 			self["btn_greenText"].setText(_("Loading..."))
-			runInThread(work, onDone)
+			runInThread(work, onDone, screen=self)
 
 		else:
 			self.abortUserConfiguration()

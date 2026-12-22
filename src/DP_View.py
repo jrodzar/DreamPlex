@@ -586,7 +586,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 				count, options, extraServer = mediaOptions
 				self.selectMedia(count, options, extraServer)
 
-			runInThread(work, onDone)
+			runInThread(work, onDone, screen=self)
 
 		elif self.serverConfig.loadExtraData.value == "2":
 			try:
@@ -722,7 +722,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 			# callback gets the row's dict, not its index: by the time the answer
 			# arrives a letter filter may have changed which row sits there.
 			runInThread(lambda: plexInstance.getMoviesFromSection(url),
-					lambda result, error: self.applyRefreshedViewState(entryData, result, error))
+					lambda result, error: self.applyRefreshedViewState(entryData, result, error), screen=self)
 
 		except Exception as e:
 			printl("could not refresh entry view state: " + str(e), self, "W")
@@ -1846,7 +1846,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 				pass
 		self.startBusy()
 
-		runInThread(lambda: self.loadLibrary(entryData, forceUpdate), self.onLibraryLoaded)
+		runInThread(lambda: self.loadLibrary(entryData, forceUpdate), self.onLibraryLoaded, screen=self)
 
 		printl("", self, "C")
 
@@ -2639,7 +2639,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 					printl("delete failed: " + str(error), self, "E")
 				self.getViewListData()
 
-			runInThread(lambda url=self.deleteUrl: Singleton().getPlexInstance().doRequest(url), onDeleted)
+			runInThread(lambda url=self.deleteUrl: Singleton().getPlexInstance().doRequest(url), onDeleted, screen=self)
 		else:
 			self.session.open(MessageBox, _("Deleting aborted!"), MessageBox.TYPE_INFO)
 
