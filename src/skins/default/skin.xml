@@ -335,7 +335,7 @@
 		<widget name="title" transparent="1" zPosition="5" halign="left" position="245,433" size="650,33" font="OpenSans;24" foregroundColor="#FF8C00" backgroundColor="#212121"/>
 		<widget name="tag" transparent="1" zPosition="51" halign="left" valign="left" noWrap="1" position="245,455" size="650,51" font="OpenSans; 18" foregroundColor="#5C5C5C" backgroundColor="#212121"/>
 
-		<widget name="shortDescription" text="" transparent="1" zPosition="99" halign="left" position="245,489" size="630,140" font="OpenSans;16" foregroundColor="#ffffff" backgroundColor="#212121"/>
+		<widget name="shortDescription" transparent="1" zPosition="99" halign="left" position="245,489" size="630,140" font="OpenSans;16" foregroundColor="#ffffff" backgroundColor="#212121"/>
 
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/icons/five_stars_dark-fs8.png" zPosition="83" position="1148,437" size="141,29" alphatest="blend" transparent="1"/>
 		<widget name="rating_stars" zPosition="84" position="1148,437" size="141,29" transparent="1" orientation="orHorizontal" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/icons/five_stars_bright-fs8.png"/>
@@ -465,7 +465,7 @@
 		<widget name="title" transparent="1" zPosition="5" halign="left" position="793,239" size="480,28" font="OpenSans;20" foregroundColor="#FFFFFF" backgroundColor="#212121"/>
 		<widget name="tag" transparent="1" zPosition="48" halign="left" valign="center" noWrap="1" position="793,265" size="480,22" font="OpenSans; 16" foregroundColor="#5C5C5C" backgroundColor="#212121"/>
 
-		<widget name="shortDescription" text="" transparent="1" zPosition="10" halign="left" position="556,540" size="714,125" font="OpenSans; 17" foregroundColor="#ffffff" backgroundColor="#212121"/>
+		<widget name="shortDescription" transparent="1" zPosition="10" halign="left" position="556,540" size="714,125" font="OpenSans; 17" foregroundColor="#ffffff" backgroundColor="#212121"/>
 
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/icons/five_stars_dark-fs8.png" zPosition="83" position="1148,288" size="141,29" alphatest="blend" transparent="1"/>
 		<widget name="rating_stars" zPosition="84" position="1148,288" size="141,29" transparent="1" orientation="orHorizontal" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/icons/five_stars_bright-fs8.png"/>
@@ -556,7 +556,7 @@
 		<widget source="mediaTitle" render="Label" zPosition="4" position="210,443" size="1070,42" font="OpenSans; 30" halign="left" valign="top" noWrap="1" foregroundColor="#FF8C00" backgroundColor="#40000000" transparent="1" />
 		<widget name="endingTime" zPosition="10" position="1140,443" transparent="1" size="580,42" valign="top" font="OpenSans;30" foregroundColor="#FF8C00" backgroundColor="#40000000" noWrap="1"/>
 
-		<widget name="shortDescription" text="" zPosition="99" halign="left" position="210,531" size="1060,179" font="OpenSans; 16" foregroundColor="#ffffff" backgroundColor="#40000000" transparent="1"/>
+		<widget name="shortDescription" zPosition="99" halign="left" position="210,531" size="1060,179" font="OpenSans; 16" foregroundColor="#ffffff" backgroundColor="#40000000" transparent="1"/>
 
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/images/back_progress.png" position="210,490" size="1060,1" zPosition="3" transparent="1" />
 
@@ -594,7 +594,7 @@
 		<widget name="poster" transparent="1" zPosition="49" position="0,450" size="195,268" alphatest="blend"/>
 		<widget source="mediaTitle" render="Label" zPosition="4" position="210,443" size="1070,42" font="OpenSans; 30" halign="left" valign="top" noWrap="1" foregroundColor="#FF8C00" backgroundColor="#40000000" transparent="1" />
 		<widget name="endingTime" zPosition="10" position="1140,443" transparent="1" size="580,42" valign="top" font="OpenSans;30" foregroundColor="#FF8C00" backgroundColor="#40000000" noWrap="1"/>
-		<widget name="shortDescription" text="" transparent="1" zPosition="99" halign="left" position="210,531" size="1060,179" font="OpenSans; 16" foregroundColor="#ffffff" backgroundColor="#40000000"/>
+		<widget name="shortDescription" transparent="1" zPosition="99" halign="left" position="210,531" size="1060,179" font="OpenSans; 16" foregroundColor="#ffffff" backgroundColor="#40000000"/>
 
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/images/back_progress.png" position="210,490" size="1060,1" zPosition="3" transparent="1" />
 

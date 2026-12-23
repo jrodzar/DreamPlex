@@ -272,7 +272,7 @@
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/background2.png" position="0,0" zPosition="-2" size="1920,1080" transparent="0"/>
 
 		<!-- title -->
-		<widget source="Title" text="" render="Label" transparent="1" zPosition="4" valign="center" position="30,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left"/>
+		<widget source="Title" render="Label" transparent="1" zPosition="4" valign="center" position="30,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left"/>
 
 		<!-- clock -->
 		<panel name="clockpanel" />
@@ -402,7 +402,7 @@
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/background2.png" position="0,0" zPosition="1" size="1920,1080" transparent="0"/>
 
 		<!-- title -->
-		<widget source="Title" text="" render="Label" transparent="1" zPosition="4" valign="center" position="30,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left"/>
+		<widget source="Title" render="Label" transparent="1" zPosition="4" valign="center" position="30,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left"/>
 
 		<widget name="text" zPosition="10" position="40,660" transparent="1" size="710,40" font="OpenSans; 30" backgroundColor="background" halign="left"/>
 		<widget name="input" zPosition="10" position="475,660" transparent="1" size="1200,40" backgroundColor="background" font="OpenSans; 30"/>
@@ -421,7 +421,7 @@
 	<!-- background -->
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/background1.png" position="0,0" zPosition="-1" size="1920,1080" transparent="0" />
 	<!-- title -->
-		<widget source="Title" text="" render="Label" transparent="1" zPosition="4" position="130,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left" />
+		<widget source="Title" render="Label" transparent="1" zPosition="4" position="130,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left" />
 	<!-- clock -->
 		<panel name="clockpanel" />
 	<!-- backgrounds -->
@@ -446,7 +446,7 @@
 		</widget>
 	<!-- general -->
 		<widget name="title" transparent="1" zPosition="5" halign="left" position="300,670" size="940,42" font="OpenSans;30" foregroundColor="bernstein" backgroundColor="background" />
-		<widget name="shortDescription" text="" transparent="1" zPosition="99" halign="left" position="300,715" size="940,255" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background" />
+		<widget name="shortDescription" transparent="1" zPosition="99" halign="left" position="300,715" size="940,255" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background" />
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/icons/five_stars_dark-fs8.png" zPosition="83" position="990,978" size="180,36" alphatest="blend" transparent="1" />
 		<widget name="rating_stars" zPosition="84" position="990,978" size="180,36" alphatest="blend" transparent="1" orientation="orHorizontal" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/icons/five_stars_bright-fs8.png" />
 		<widget name="yearLabel" transparent="1" zPosition="4" halign="left" position="1260,670" size="170,30" font="OpenSans; 24" foregroundColor="bernstein" backgroundColor="background" />
@@ -529,7 +529,7 @@
 	<!-- background -->
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/background3-fs8.png" position="0,0" zPosition="-1" size="1920,1080" transparent="0" alphatest="blend" />
 	<!-- title -->
-		<widget source="Title" text="" render="Label" transparent="1" zPosition="4" position="130,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left" />
+		<widget source="Title" render="Label" transparent="1" zPosition="4" position="130,12" size="290,50" font="OpenSans; 32" foregroundColor="grey" backgroundColor="background" halign="left" />
 	<!-- clock -->
 		<panel name="clockpanel" />
 	<!-- information -->
@@ -553,7 +553,7 @@
 		<widget name="codec" position="1710,618" size="100,48" transparent="1" alphatest="blend" zPosition="49" pixmaps="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-vc1-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-h.264-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-mpeg4-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-mpeg2-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-hevc-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-av1-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/codec-vp9-fs8.png" />
 		<widget name="rated" position="1840,611" size="64,64" transparent="1" alphatest="blend" zPosition="51" pixmaps="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/rated-pg13-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/rated-pg-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/rated-r-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/rated-nc-17-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/fsk-0-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/rated-not-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/fsk-6-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/fsk-12-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/fsk-16-fs8.png,/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/icons/fsk-18-fs8.png" />
 		<widget name="title" transparent="1" zPosition="5" halign="left" valign="bottom" noWrap="1" position="565,600" size="730,40" font="OpenSans;30" foregroundColor="bernstein" backgroundColor="background" />
-		<widget name="shortDescription" text="" transparent="1" zPosition="10" halign="left" position="1305,675" size="600,350" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background" />
+		<widget name="shortDescription" transparent="1" zPosition="10" halign="left" position="1305,675" size="600,350" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background" />
 		<ePixmap position="580,645" size="180,36" zPosition="85" transparent="1" alphatest="blend" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/icons/five_stars_dark-fs8.png" />
 		<widget name="rating_stars" position="580,645" size="180,36" zPosition="86" alphatest="blend" transparent="1" orientation="orHorizontal" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/icons/five_stars_bright-fs8.png" />
 		<widget name="yearLabel" transparent="1" zPosition="4" halign="left" position="783,640" size="170,30" font="OpenSans; 24" foregroundColor="bernstein" backgroundColor="background" />
@@ -638,7 +638,7 @@
 		<widget name="poster" transparent="1" zPosition="49" position="4,808" size="195,268" alphatest="blend" />
 		<widget source="mediaTitle" render="Label" zPosition="4" position="210,800" size="1500,47" font="OpenSans; 34" halign="left" valign="top" noWrap="1" foregroundColor="bernstein" backgroundColor="background40" transparent="1" />
 		<widget name="endingTime" zPosition="10" position="1420,803" transparent="1" size="480,42" valign="top" halign="right" font="OpenSans; 32" foregroundColor="bernstein" backgroundColor="background40" noWrap="1" />
-		<widget name="shortDescription" text="" zPosition="99" halign="left" position="220,885" size="1690,190" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background40" transparent="1" />
+		<widget name="shortDescription" zPosition="99" halign="left" position="220,885" size="1690,190" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background40" transparent="1" />
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/images/back_progress.png" position="210,850" size="1700,1" zPosition="3" transparent="1" />
 		<widget source="session.CurrentService" render="PositionGauge" position="210,850" size="1700,1" zPosition="3" transparent="1">
 			<convert type="ServicePosition">Gauge</convert>
@@ -667,7 +667,7 @@
 		<widget name="poster" transparent="1" zPosition="49" position="4,808" size="195,268" alphatest="blend" />
 		<widget source="mediaTitle" render="Label" zPosition="4" position="210,800" size="1500,47" font="OpenSans; 34" halign="left" valign="top" noWrap="1" foregroundColor="bernstein" backgroundColor="background40" transparent="1" />
 		<widget name="endingTime" zPosition="10" position="1420,803" transparent="1" size="480,42" valign="top" halign="right" font="OpenSans; 32" foregroundColor="bernstein" backgroundColor="background40" noWrap="1" />
-		<widget name="shortDescription" text="" zPosition="99" halign="left" position="220,885" size="1690,190" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background40" transparent="1" />
+		<widget name="shortDescription" zPosition="99" halign="left" position="220,885" size="1690,190" font="OpenSans; 27" foregroundColor="foreground" backgroundColor="background40" transparent="1" />
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default_FHD/images/back_progress.png" position="210,850" size="1700,1" zPosition="3" transparent="1" />
 		<widget source="session.CurrentService" render="PositionGauge" position="210,850" size="1700,1" zPosition="3" transparent="1">
 			<convert type="ServicePosition">Gauge</convert>
