@@ -24,6 +24,11 @@ You should have received a copy of the GNU General Public License
 #=================================
 #IMPORT
 #=================================
+try:
+	from urllib.parse import quote
+except ImportError:
+	from urllib import quote
+
 from Components.ActionMap import HelpableActionMap
 from Components.Input import Input
 from Components.Sources.List import List
@@ -44,7 +49,7 @@ from .DPH_ScreenHelper import DPH_ScreenHelper, DPH_Screen, DPH_Filter, DPH_Plex
 from .DP_ViewFactory import getGuiElements
 from .DP_Users import DPS_Users
 
-from .__common__ import printl2 as printl, getLiveTv, runInThread
+from .__common__ import printl2 as printl, getLiveTv, runInThread, encodeThat
 from .__plugin__ import Plugin
 from .__init__ import _  # _ is translation
 
@@ -487,10 +492,11 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 				hasPromptTag = entryData.get('hasPromptTag', False)
 				printl("hasPromptTag: " + str(hasPromptTag), self, "D")
+				self.menuStep -= 1  # a list or the search box, and back from it to this menu
 				if hasPromptTag:
+					# the field is as long as its first text, so the blanks are the room to type in
 					self.session.openWithCallback(self.addSearchString, DPS_InputBox, entryData, title=_("Please enter your search string: "), text=" " * 55, maxSize=55, type=Input.TEXT)
 				else:
-					self.menuStep -= 1
 					self.executeSelectedEntry(entryData)
 
 			self.refreshMenu()
@@ -507,18 +513,21 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 		printl("", self, "S")
 		printl("entryData: " + str(entryData), self, "D")
 
-		if searchString is not None:
-			if "origContentUrl" in entryData[0]:
-				searchUrl = entryData[0]["origContentUrl"] + "&query=" + searchString
-			else:
-				searchUrl = entryData[0]["contentUrl"] + "&query=" + searchString
-				entryData[0]["origContentUrl"] = entryData[0]["contentUrl"]
+		# the box gives back the blanks nobody typed over, and nothing on EXIT
+		searchString = encodeThat(searchString or "").strip()
 
-			printl("searchUrl: " + str(searchUrl), self, "D")
+		if not searchString:
+			printl("nothing to search for, staying in the menu", self, "D")
+			printl("", self, "C")
+			return
 
-			entryData[0]["contentUrl"] = searchUrl
+		# a copy: the row of the menu is there for the next search
+		searchEntry = dict(entryData[0])
+		# an address with a blank or an accent in it is not even sent
+		searchEntry["contentUrl"] += "&query=" + quote(searchString, safe="")
+		printl("searchUrl: " + str(searchEntry["contentUrl"]), self, "D")
 
-		self.executeSelectedEntry(entryData[0])
+		self.executeSelectedEntry(searchEntry)
 
 		printl("", self, "C")
 
