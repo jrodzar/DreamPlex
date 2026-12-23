@@ -182,13 +182,14 @@ class DP_LibMain(Screen):
 			currentViewMode = None
 
 		# in this case we have to ask plex for sure too
-		if str(entryData.get('key')) != "all":
+		isWholeSection = str(entryData.get('key')) == "all"
+		if not isWholeSection:
 			source = "plex"
 
 		if forceUpdate:
 			source = "plex"
 
-		library, mediaContainer = self.getLibraryData(source, url, nextViewMode, currentViewMode, uuid, forceUpdate)
+		library, mediaContainer = self.getLibraryData(source, url, nextViewMode, currentViewMode, uuid, forceUpdate, isWholeSection)
 
 		printl("", self, "C")
 		return library, mediaContainer
@@ -196,7 +197,7 @@ class DP_LibMain(Screen):
 	#===========================================================================
 	#
 	#===========================================================================
-	def getLibraryData(self, source, url, nextViewMode, currentViewMode, uuid, forceUpdate=False):
+	def getLibraryData(self, source, url, nextViewMode, currentViewMode, uuid, forceUpdate=False, isWholeSection=False):
 		printl("", self, "S")
 
 		if config.plugins.dreamplex.useCache.value:
@@ -223,7 +224,8 @@ class DP_LibMain(Screen):
 				if forceUpdate:
 					regeneratePickleFile = True
 
-			if not pickleFileExists or regeneratePickleFile:
+			# "All" is read from this file: a search or the unwatched are not to be in it
+			if isWholeSection and (not pickleFileExists or regeneratePickleFile):
 				printl("pickleFileExists: " + str(pickleFileExists), self, "D")
 				printl("regeneratePickleFile: " + str(regeneratePickleFile), self, "D")
 				self.generateCacheForSection(library)
