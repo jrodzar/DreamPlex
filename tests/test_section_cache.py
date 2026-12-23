@@ -6,6 +6,10 @@ while the section has not changed. The file was written by whichever list of
 the section was opened first, or refreshed: open the search or the unwatched
 first and the next visit to the server showed that list as "All Movies". The
 search never found a thing, so what it left there was an empty list.
+
+An update of the plugin has to get rid of such a file by itself: an empty "All
+Movies" closes its screen, so there is no refreshing it. For the same reason an
+empty answer is not saved: it is also what a server that fails looks like.
 """
 from __future__ import absolute_import
 
@@ -72,11 +76,20 @@ class TestTheFileOfASection(unittest.TestCase):
 
 	def open(self, entry, titles, forceUpdate=False):
 		"""A list is opened, and these are the films the server has for it."""
-		self.mock.add_xml(FILMS + "/all", _films(titles))
-		self.mock.add_xml(FILMS + "/search", _films(titles))
+		return self.titles(self.load(entry, titles, forceUpdate))
+
+	def load(self, entry, titles, forceUpdate=False):
+		"""titles is None: the server fails."""
+		for path in (FILMS + "/all", FILMS + "/search"):
+			if titles is None:
+				self.mock.add_error(path, 500)
+			else:
+				self.mock.add_xml(path, _films(titles))
 		self.mock.reset_requests()
-		library = _library().loadLibraryData(entry, forceUpdate)[0]
-		return [str(row[0]) for row in library]
+		return _library().loadLibraryData(entry, forceUpdate)
+
+	def titles(self, library):
+		return [str(row[0]) for row in library[0]]
 
 	def parts(self):
 		"""The lists that are not the whole section, and what they show."""
@@ -112,9 +125,40 @@ class TestTheFileOfASection(unittest.TestCase):
 		self.assertEqual(self.open(self.enter()["all"], EVERYTHING, forceUpdate=True), EVERYTHING)
 		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
 
-	def forget(self):
+	def test_a_file_of_an_earlier_version_is_not_read(self):
+		self.enter()
+		for titles in ([], EVERYTHING[:1]):
+			saved = self.load(self.enter()["all"], titles)
+			self.forget("films")
+			with open(os.path.join(self.folder, "films_movie.cache"), "wb") as old:
+				pickle.dump(saved, old, 2)
+
+			entry = self.enter()["all"]
+			self.assertEqual(entry["source"], "cache")
+			self.assertEqual(self.open(entry, EVERYTHING), EVERYTHING, titles)
+			self.assertFalse(os.path.exists(old.name))
+			self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING, titles)
+			self.assertEqual(self.mock.requests, [])
+			self.forget("films")
+
+	def test_a_server_that_fails_does_not_leave_an_empty_section(self):
+		for forceUpdate in (False, True):
+			if forceUpdate:
+				self.open(self.enter()["all"], EVERYTHING[:1])
+			self.assertEqual(self.open(self.enter()["all"], None, forceUpdate), [])
+			self.assertEqual(self.open(self.enter()["all"], EVERYTHING), EVERYTHING, forceUpdate)
+			self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING, forceUpdate)
+			self.forget()
+
+	def test_an_empty_section_is_asked_for_each_time(self):
+		self.assertEqual(self.open(self.enter()["all"], []), [])
+		self.assertEqual(self.open(self.enter()["all"], []), [])
+		self.assertEqual(len(self.mock.requests), 1)
+
+	def forget(self, start=""):
 		for name in os.listdir(self.folder):
-			os.remove(os.path.join(self.folder, name))
+			if name.startswith(start):
+				os.remove(os.path.join(self.folder, name))
 
 
 if __name__ == "__main__":
