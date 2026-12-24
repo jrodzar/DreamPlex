@@ -214,6 +214,9 @@ class PlexLibrary(Screen):
 		# per-address cache of section uuid -> numeric section id
 		self.g_sectionKeyMaps = {}
 
+		# from the same answer: section uuid -> what its server stamps it with
+		self.g_sectionStamps = {}
+
 		# version (mediaIndex) chosen in the playback dialog, consumed by
 		# transcode() so the universal transcoder serves the right file
 		self.g_selectedMediaIndex = None
@@ -430,6 +433,12 @@ class PlexLibrary(Screen):
 			# load section cache
 			self.loadSectionCache()
 
+			# with plex.tv the stamps of a section are those of its server, and
+			# they come in a list that is kept: it is asked for again each
+			# time, as the list of a server that is asked directly is
+			self.g_sectionKeyMaps = {}
+			self.g_sectionStamps = {}
+
 		# an error of an earlier request is not the reason if this one has none
 		self.lastError = None
 
@@ -486,13 +495,6 @@ class PlexLibrary(Screen):
 						if str(entryData['serverName']) != serverFilterActive:
 							continue
 
-					# set the source for the section data
-					source = "plex"
-					if config.plugins.dreamplex.useCache.value:
-						source = self.updateSectionCache(entryData)
-
-					entryData["source"] = source
-
 					# add specific data to entryData if needed
 					if self.serverConfig_connectionType == "2":  # plex.tv
 						entryData["address"] = entryData['address'] + ":" + entryData['port']
@@ -512,6 +514,15 @@ class PlexLibrary(Screen):
 					else:
 						entryData["path"] = "/library/sections/" + entryData.get('key')
 						entryData["address"] = str(self.g_host + ":" + self.serverConfig_port)
+
+					# set the source for the section data: below the lines above,
+					# with plex.tv the stamps are asked of the server of the
+					# section, and that takes its address and its token
+					source = "plex"
+					if config.plugins.dreamplex.useCache.value:
+						source = self.updateSectionCache(entryData)
+
+					entryData["source"] = source
 
 					if not self.g_useFilterSections and entryData.get('type') != 'artist':
 						entryData["path"] += '/all'
@@ -613,6 +624,35 @@ class PlexLibrary(Screen):
 	#=============================================================================
 	#
 	#=============================================================================
+	def loadSectionsOfServer(self, address):
+		"""
+		The server's own /library/sections: the numeric id of each section and
+		what the server stamps it with, by uuid. One request per server; a
+		server that does not answer leaves both empty.
+		"""
+		printl("", self, "S")
+
+		if address not in self.g_sectionKeyMaps:
+			mapping = {}
+			stamps = {}
+			tree = self.getXmlTreeFromUrl("%s://%s/library/sections" % (self.http, address))
+			if tree is not None:
+				for directory in tree.findall("Directory"):
+					uuid = directory.get("uuid")
+					key = directory.get("key")
+					if uuid and key:
+						mapping[uuid] = key
+					if uuid:
+						stamps[uuid] = self.getStampsOfSection(directory)
+			self.g_sectionKeyMaps[address] = mapping
+			self.g_sectionStamps[address] = stamps
+			printl("section key map for %s: %s" % (address, str(mapping)), self, "D")
+
+		printl("", self, "C")
+
+	#=============================================================================
+	#
+	#=============================================================================
 	def resolveSectionPath(self, entryData):
 		"""
 		Old plex.tv answers carried path="/library/sections/<numeric id>".
@@ -630,18 +670,7 @@ class PlexLibrary(Screen):
 			return path
 
 		address = str(entryData["address"])
-
-		if address not in self.g_sectionKeyMaps:
-			mapping = {}
-			tree = self.getXmlTreeFromUrl("%s://%s/library/sections" % (self.http, address))
-			if tree is not None:
-				for directory in tree.findall("Directory"):
-					uuid = directory.get("uuid")
-					key = directory.get("key")
-					if uuid and key:
-						mapping[uuid] = key
-			self.g_sectionKeyMaps[address] = mapping
-			printl("section key map for %s: %s" % (address, str(mapping)), self, "D")
+		self.loadSectionsOfServer(address)
 
 		numericKey = self.g_sectionKeyMaps[address].get(entryData.get("uuid"))
 
@@ -1515,43 +1544,96 @@ class PlexLibrary(Screen):
 
 		myUuid = entryData.get('uuid', 'Unknown')
 		updatedAt = entryData.get('updatedAt', 'Unknown')
+		stamp = self.getSectionStamp(entryData)
 		printl("uuid: " + str(myUuid), self, "D")
 		printl("updatedAt: " + str(updatedAt), self, "D")
+		printl("stamp: " + str(stamp), self, "D")
 		source = "plex"
 
+		# 'updatedAt' is saved as it always was: it is all that a version up to
+		# 2.3.28 reads, with int(). Such a version saved no 'stamp', so its
+		# sections count as changed the first time: their lists can be old
 		try:
 			if not self.sectionCacheLoaded:
 				printl("adding data to section cache  ...", self, "D")
-				self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
+				self.g_sectionCache[myUuid] = {'updatedAt': updatedAt, 'stamp': stamp}
 				self.g_sectionCache[myUuid]["source"] = "plex"
 				self.changedSections.append(myUuid)
 
-			elif self.sectionCacheLoaded and myUuid != "Unknown" and updatedAt != "Unknown":
+			elif self.sectionCacheLoaded and myUuid != "Unknown" and stamp is not None:
 				printl("searching in cache ...", self, "D")
 
 				# check if uuid is in dict
 				if myUuid in self.g_sectionCache:
-					if int(self.g_sectionCache[myUuid].get("updatedAt")) == int(updatedAt):
+					if self.g_sectionCache[myUuid].get("stamp") == stamp:
 						printl("unchanged data, using cache data ...", self, "D")
 						self.g_sectionCache[myUuid]["source"] = "cache"
 					else:
 						printl("updating existing uuid in cache ...", self, "D")
-						self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
+						self.g_sectionCache[myUuid] = {'updatedAt': updatedAt, 'stamp': stamp}
 						self.g_sectionCache[myUuid]["source"] = "plex"
 						self.changedSections.append(myUuid)
 				else:
 					printl("new uuid found, updating cache ...", self, "D")
-					self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
+					self.g_sectionCache[myUuid] = {'updatedAt': updatedAt, 'stamp': stamp}
 					self.g_sectionCache[myUuid]["source"] = "plex"
 					self.changedSections.append(myUuid)
 			else:
-				printl("uuid or updateAt are unknown", self, "D")
+				printl("uuid or stamp are unknown", self, "D")
+				# whether the section changed cannot be told: its lists are
+				# asked for this time. What is saved of it stays as it is
+				if myUuid in self.g_sectionCache:
+					self.g_sectionCache[myUuid]["source"] = "plex"
 		except Exception as e:
 			printl("something went wrong with section cache", self, "D")
 			printl("error: " + str(e), self, "D")
 
 		printl("", self, "C")
 		return source
+
+	#=============================================================================
+	#
+	#=============================================================================
+	def getStampsOfSection(self, section):
+		"""
+		What a server says of when a section changed, as one text, and None if
+		it says nothing. "updatedAt" alone does not tell: a server read in
+		2026-12 had sections with an "updatedAt" of the year before and titles
+		added that morning. It had moved "scannedAt", with each scan, and
+		"contentChangedAt". Whichever of the three moves, the section is taken
+		as changed: a scan that finds nothing new is one more request.
+		"""
+		stamps = [section.get(name) for name in ("updatedAt", "scannedAt", "contentChangedAt")]
+		if stamps == [None, None, None]:
+			return None
+
+		return "/".join([str(stamp) for stamp in stamps])
+
+	#=============================================================================
+	#
+	#=============================================================================
+	def getSectionStamp(self, entryData):
+		"""
+		The stamp a section is compared by, None if it is not known.
+
+		plex.tv gives a section one "updatedAt", its own, and on the day it
+		was read it had not moved with the titles of that morning either:
+		there the stamps are those of the server of the section. plex.tv's is
+		kept beside them, it is what was compared before.
+		"""
+		printl("", self, "S")
+
+		if self.serverConfig_connectionType == "2":  # plex.tv
+			address = str(entryData.get("address"))
+			self.loadSectionsOfServer(address)
+			stamp = self.g_sectionStamps.get(address, {}).get(entryData.get("uuid"))
+			if stamp is not None:
+				stamp = "%s+%s" % (entryData.get("updatedAt"), stamp)
+		else:
+			stamp = self.getStampsOfSection(entryData)
+
+		printl("", self, "C")
+		return stamp
 
 	#=============================================================================
 	#
