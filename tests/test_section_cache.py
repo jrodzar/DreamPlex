@@ -7,6 +7,11 @@ the section was opened first, or refreshed: open the search or the unwatched
 first and the next visit to the server showed that list as "All Movies". The
 search never found a thing, so what it left there was an empty list.
 
+The file is of the section as it was when it was asked for. The server stamps
+a section when it changes, and the plugin saves the new stamp on entering the
+server, before any list is asked for: the file of the stamp before has to go
+then, or it is read as if it were of the new one.
+
 An update of the plugin has to get rid of such a file by itself: an empty "All
 Movies" closes its screen, so there is no refreshing it. For the same reason an
 empty answer is not saved: it is also what a server that fails looks like.
@@ -57,7 +62,8 @@ class TestTheFileOfASection(unittest.TestCase):
 	def setUp(self):
 		self.mock = MockPMS().start()
 		self.addCleanup(self.mock.stop)
-		self.mock.add_xml("/library/sections", '<MediaContainer size="1"><Directory key="1" type="movie" title="Films" uuid="films" updatedAt="5"/></MediaContainer>')
+		self.stamp = 5
+		self.changes(0)
 		self.mock.add_xml(FILMS, '<MediaContainer size="0"/>')
 
 		self.folder = tempfile.mkdtemp()
@@ -66,6 +72,11 @@ class TestTheFileOfASection(unittest.TestCase):
 		for option in (options.useCache, options.cachefolderpath):
 			self.addCleanup(setattr, option, "value", option.value)
 		options.cachefolderpath.value = self.folder + "/"
+
+	def changes(self, by=1):
+		"""The section changes on the server."""
+		self.stamp += by
+		self.mock.add_xml("/library/sections", '<MediaContainer size="1"><Directory key="1" type="movie" title="Films" uuid="films" updatedAt="%d"/></MediaContainer>' % self.stamp)
 
 	def enter(self):
 		"""The server is entered: the lists of its section, by their key."""
@@ -124,6 +135,30 @@ class TestTheFileOfASection(unittest.TestCase):
 		self.open(self.enter()["all"], EVERYTHING[:1])
 		self.assertEqual(self.open(self.enter()["all"], EVERYTHING, forceUpdate=True), EVERYTHING)
 		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
+
+	def test_a_section_that_changed_is_asked_for_and_saved_again(self):
+		self.open(self.enter()["all"], EVERYTHING[:2])
+		self.changes()
+		self.assertEqual(self.open(self.enter()["all"], EVERYTHING), EVERYTHING)
+		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
+		self.assertEqual(self.mock.requests, [])
+
+	def test_a_section_that_changed_is_asked_for_whenever_it_is_opened(self):
+		"""The server is entered and "All" is not opened: the new stamp is saved."""
+		self.open(self.enter()["all"], EVERYTHING[:2])
+		self.changes()
+		entry = self.enter()["all?unwatched=1"]
+		self.assertEqual([name for name in os.listdir(self.folder) if name.startswith("films")], [])
+		self.assertEqual(self.open(entry, EVERYTHING[2:]), EVERYTHING[2:])
+		self.assertEqual(self.open(self.enter()["all"], EVERYTHING), EVERYTHING)
+		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
+
+	def test_a_section_that_has_not_changed_keeps_its_file(self):
+		self.open(self.enter()["all"], EVERYTHING)
+		self.enter()
+		self.enter()
+		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
+		self.assertEqual(self.mock.requests, [])
 
 	def test_a_file_of_an_earlier_version_is_not_read(self):
 		self.enter()

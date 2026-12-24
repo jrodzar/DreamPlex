@@ -425,6 +425,7 @@ class PlexLibrary(Screen):
 		entryData = None
 
 		self.sectionCacheLoaded = False
+		self.changedSections = []
 		if config.plugins.dreamplex.useCache.value:
 			# load section cache
 			self.loadSectionCache()
@@ -1478,9 +1479,31 @@ class PlexLibrary(Screen):
 	def saveSectionCache(self):
 		printl("", self, "S")
 
+		# the new stamp of a section is saved here, on entering the server and
+		# before any of its lists is asked for: a list saved under the stamp
+		# before would be read from then on as if it were of this one
+		for myUuid in self.changedSections:
+			self.forgetSectionLists(myUuid)
+
 		fd = open(self.sectionCache, "wb")
 		pickle.dump(self.g_sectionCache, fd, 2)  # pickle.HIGHEST_PROTOCOL
 		fd.close()
+
+		printl("", self, "C")
+
+	#=============================================================================
+	#
+	#=============================================================================
+	def forgetSectionLists(self, myUuid):
+		printl("", self, "S")
+
+		folder = config.plugins.dreamplex.cachefolderpath.value
+		try:
+			for name in os.listdir(folder):
+				if name.startswith(str(myUuid) + "_") and name.endswith(".cache"):
+					os.remove(os.path.join(folder, name))
+		except Exception as e:
+			printl("could not remove the saved lists of " + str(myUuid) + ": " + str(e), self, "D")
 
 		printl("", self, "C")
 
@@ -1501,6 +1524,7 @@ class PlexLibrary(Screen):
 				printl("adding data to section cache  ...", self, "D")
 				self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
 				self.g_sectionCache[myUuid]["source"] = "plex"
+				self.changedSections.append(myUuid)
 
 			elif self.sectionCacheLoaded and myUuid != "Unknown" and updatedAt != "Unknown":
 				printl("searching in cache ...", self, "D")
@@ -1514,10 +1538,12 @@ class PlexLibrary(Screen):
 						printl("updating existing uuid in cache ...", self, "D")
 						self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
 						self.g_sectionCache[myUuid]["source"] = "plex"
+						self.changedSections.append(myUuid)
 				else:
 					printl("new uuid found, updating cache ...", self, "D")
 					self.g_sectionCache[myUuid] = {'updatedAt': updatedAt}
 					self.g_sectionCache[myUuid]["source"] = "plex"
+					self.changedSections.append(myUuid)
 			else:
 				printl("uuid or updateAt are unknown", self, "D")
 		except Exception as e:
