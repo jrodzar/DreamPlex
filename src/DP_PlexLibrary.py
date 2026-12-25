@@ -1619,7 +1619,9 @@ class PlexLibrary(Screen):
 		plex.tv gives a section one "updatedAt", its own, and on the day it
 		was read it had not moved with the titles of that morning either:
 		there the stamps are those of the server of the section. plex.tv's is
-		kept beside them, it is what was compared before.
+		not one of them: read again the day after, it was the "scannedAt" of
+		the server, come some hours after the scan. Beside them it would ask
+		for the lists a second time, for a scan already asked for.
 		"""
 		printl("", self, "S")
 
@@ -1627,8 +1629,6 @@ class PlexLibrary(Screen):
 			address = str(entryData.get("address"))
 			self.loadSectionsOfServer(address)
 			stamp = self.g_sectionStamps.get(address, {}).get(entryData.get("uuid"))
-			if stamp is not None:
-				stamp = "%s+%s" % (entryData.get("updatedAt"), stamp)
 		else:
 			stamp = self.getStampsOfSection(entryData)
 

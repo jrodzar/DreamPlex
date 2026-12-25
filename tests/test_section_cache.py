@@ -24,8 +24,10 @@ now, so a scan that finds nothing new asks for "All Movies" once more.
 
 Through plex.tv a section comes with one "updatedAt", plex.tv's own, which had
 not moved with those titles either. There the three are asked of the server of
-the section, in the list the plugin already asks it for, and plex.tv's still
-counts beside them.
+the section, in the list the plugin already asks it for. plex.tv's is not
+compared: read again the day after, it was the "scannedAt" of the server, come
+some hours after the scan. Beside the three it asked for "All Movies" a second
+time, for a scan that had been asked for already.
 
 The stamps were read on a real server. The rest is reproduced offline: it has
 not been seen against one.
@@ -293,7 +295,7 @@ class TestAServerThatStampsItsScans(TestTheFileOfASection):
 
 
 class TestThroughPlexTv(TestAServerThatStampsItsScans):
-	"""plex.tv lists the sections; its stamp of one does not move with the section."""
+	"""plex.tv lists the sections; the stamps of one are those of its server."""
 
 	# the path of a section as plex.tv gives it: a name the server does not know
 	PATH = "0123abcd"
@@ -319,11 +321,20 @@ class TestThroughPlexTv(TestAServerThatStampsItsScans):
 	def lists_asked_of_the_server(self):
 		return len(self.mock.requests_for("/library/sections"))
 
-	def test_the_stamp_of_plex_tv_counts_as_well(self):
-		"""It is what was compared before: no list is kept longer than it was."""
-		self.open(self.enter()["all"], EVERYTHING[:2])
+	def test_the_stamp_of_plex_tv_does_not_count(self):
+		"""It moves by itself, hours after the scan it is of: the list stays."""
+		self.open(self.enter()["all"], EVERYTHING)
 		self.announces(101)
+		entry = self.enter()["all"]
+		self.assertEqual(self.saved(), ["films_movie_all.cache"])
+		self.assertEqual(self.open(entry, ["not asked for"]), EVERYTHING)
+		self.assertEqual(self.mock.requests, [])
+
+	def test_a_scan_is_asked_for_once_and_not_again_when_plex_tv_tells_of_it(self):
+		self.open(self.enter()["all"], EVERYTHING[:2])
+		self.changes()
 		self.assertEqual(self.open(self.enter()["all"], EVERYTHING), EVERYTHING)
+		self.announces(101)
 		self.assertEqual(self.open(self.enter()["all"], ["not asked for"]), EVERYTHING)
 		self.assertEqual(self.mock.requests, [])
 
