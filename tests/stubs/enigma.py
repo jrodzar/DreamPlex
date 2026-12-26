@@ -78,6 +78,8 @@ class eWidget(object):
 
 
 class eListboxPythonMultiContent(object):
+	TYPE_TEXT = 0
+
 	def __init__(self, *args, **kwargs):
 		pass
 

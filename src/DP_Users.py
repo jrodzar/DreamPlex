@@ -316,6 +316,10 @@ class DPS_Users(Screen):
 
 		self["content"].addNewUser(self.username, self.pin, self.authenticationToken, self.myId)
 
+		# the rows on the screen are those of the file when it opened, and
+		# the keys work on them
+		self["content"].readAgain()
+
 		self.editMode = False
 
 		printl("", self, "C")
@@ -402,6 +406,20 @@ class DPS_UsersEntryList(MenuList):
 			self.moveToIndex(0)
 		else:
 			pass
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def readAgain(self):
+		printl("", self, "S")
+
+		# the list is built from the tree it was given, not from the file
+		tree = getXmlContent(self.location)
+		if tree is not None:
+			self.tree = tree
+			self.buildList()
+
 		printl("", self, "C")
 
 	#===========================================================================
