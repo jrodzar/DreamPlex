@@ -11,6 +11,12 @@ And an edit that came to nothing was remembered: the next user to be added
 took the place of the one that was selected.
 
 Read in the code on 2026-12-19; not seen on a receiver.
+
+And the yellow key with nobody in the list: the list of the images answers
+None for the selection of an empty list (read in their source, 6.4 and
+master), and the screen took the name out of it.
+
+Read in the code on 2026-12-26; not seen on a receiver.
 """
 from __future__ import absolute_import
 
@@ -71,8 +77,11 @@ class _List(users.DPS_UsersEntryList):
 			for user in users.getXmlContent(self.location).iter("user")]
 
 	def getCurrent(self):
-		user = self.stored()[self.selected]
-		return [None] + [(None,) * 7 + (text,) for text in user]
+		"""The selection: None with nobody in the list, as that of the images."""
+		stored = self.stored()
+		if not stored:
+			return None
+		return [None] + [(None,) * 7 + (text,) for text in stored[self.selected]]
 
 
 class _Users(users.DPS_Users):
@@ -190,6 +199,33 @@ class TestAddingAUser(unittest.TestCase):
 		self.screen.type("Cat", "")
 		self.answer()
 		self.assertEqual(self.names(), ["Ann", "Ben", "Cat"])
+
+	def yellow_edits_nobody(self):
+		"""Nothing opens, nothing is written, and green adds the first one."""
+		with open(self.location, "rb") as handle:
+			before = handle.read()
+		self.assertEqual(self.names(), [])
+		self.screen.yellowKey()
+		with open(self.location, "rb") as handle:
+			self.assertEqual(handle.read(), before)
+		self.assertEqual((self.session.keyboards, self.session.messages), ([], []))
+		self.assertFalse(self.screen.editMode)
+		self.knows("3", "")
+		self.screen.greenKey()
+		self.screen.type("Cat", "")
+		self.answer()
+		self.assertEqual(self.screen["content"].stored(), [("3", "Cat", "", "token-3")])
+		self.assertEqual(self.session.messages, ["Confirmed User from Plex was configured!"])
+
+	def test_yellow_in_a_list_that_never_had_anybody(self):
+		os.remove(self.location)
+		users.checkXmlFile(self.location)
+		self.yellow_edits_nobody()
+
+	def test_yellow_after_the_last_one_was_deleted(self):
+		for userId in ("1", "2"):
+			self.screen["content"].deleteSelectedUser(userId)
+		self.yellow_edits_nobody()
 
 	def test_while_it_waits(self):
 		self.screen.greenKey()

@@ -185,6 +185,12 @@ class DPS_Users(Screen):
 			return
 
 		content = self["content"].getCurrent()
+		if content is None:
+			# nobody in the list, and the selection of an empty one is None
+			printl("nobody to edit, leaving ...", self, "D")
+			printl("", self, "C")
+			return
+
 		currentName = content[2][7]
 		self.editMode = True
 
