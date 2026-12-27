@@ -965,7 +965,6 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 	#===========================================================================
 	def useForMappingHelper(self):
 		printl("", self, "S")
-		import string
 		from .DP_Mappings import DPS_MappingsEntryList
 
 		isWindowsLocation = False
@@ -975,7 +974,8 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 			isWindowsLocation = True
 			remotePath = remotePath.replace("\\", "/")
 
-		pathElements = string.split(remotePath, "/")
+		# the path splits itself: string.split is not there in Python 3
+		pathElements = remotePath.split("/")
 		fileName = pathElements[-1]
 
 		# search for the file on the box
@@ -990,7 +990,7 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 
 			# now we reduce the identical folders
 			while reductionSuccessState:
-				pathElements = string.split(currentRemotePath, "/")
+				pathElements = currentRemotePath.split("/")
 				currentLimiter = pathElements[-2]  # [-1] would lead to " " empty limiter due to the fact that there is a / at the end
 				printl("pathElements: " + str(pathElements), self, "D")
 				currentRemotePath, currentLocalPath, reductionSuccessState = self.reduceMappings(currentRemotePath, currentLocalPath, currentLimiter)

@@ -10,9 +10,13 @@ the paths are values, written as such.
 A file that cannot be read is left as it is: nothing is written over it, and a
 message says so. Whoever has one must delete it by hand.
 
-The blue key of the views ("use for Mapping") walked into such a file too. Its
-helper stops before it gets there in Python 3, which has no string.split: that
-is known and not looked into here, so those tests are for Python 2 alone.
+The blue key of the views ("use for Mapping", after the key 3) walked into such
+a file too, in Python 2. In Python 3 it did not get that far: its helper split
+the path with string.split, which is not there, and the key ended in an
+exception before it looked at anything. Now it is the path that is split.
+Python 2 has both, so there it is a test that reads the code which tells the
+old helper from the new one.
+
 DP_View cannot be imported offline: its methods are compiled out of the
 source.
 
@@ -216,19 +220,27 @@ class TestTheScreenOfTheMappings(_InItsFolder):
 		self.left_as_it_is()
 
 
-def _methods(*names):
-	"""Those of DP_View as plain functions, compiled from the source."""
+def _nodes(*names):
+	"""Those of DP_View as they are in the source."""
 	with open(VIEW, "rb") as handle:
 		tree = ast.parse(handle.read(), filename=VIEW)
+	for cls in tree.body:
+		if isinstance(cls, ast.ClassDef) and cls.name == "DP_View":
+			found = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in names]
+			assert len(found) == len(names), names
+			return found
+	raise AssertionError("class DP_View not found")
+
+
+def _methods(*names):
+	"""... and as plain functions, compiled from it."""
+	body = _nodes(*names)
 	scope = {"__name__": "src.DP_View", "__package__": "src",
 		"printl": lambda *args, **kwargs: None, "_": lambda text: text,
 		"config": mappings.config, "checkXmlFile": checkXmlFile, "getXmlContent": getXmlContent,
 		"MessageBox": mappings.MessageBox}
-	for cls in tree.body:
-		if isinstance(cls, ast.ClassDef) and cls.name == "DP_View":
-			body = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in names]
-			module = ast.Module(body=body, type_ignores=[]) if sys.version_info >= (3, 8) else ast.Module(body=body)
-			exec(compile(module, VIEW, "exec"), scope)
+	module = ast.Module(body=body, type_ignores=[]) if sys.version_info >= (3, 8) else ast.Module(body=body)
+	exec(compile(module, VIEW, "exec"), scope)
 	return dict((name, scope[name]) for name in names)
 
 
@@ -241,7 +253,6 @@ class _Value(object):
 		return self.value
 
 
-@unittest.skipUnless(PY2, "the helper stops before the file in Python 3: no string.split there")
 class TestTheBlueKeyOfTheViews(_InItsFolder):
 	"""A film of the server that is also on the box, and the mapping made of both."""
 
@@ -259,7 +270,7 @@ class TestTheBlueKeyOfTheViews(_InItsFolder):
 		self.view.serverConfig.id = _Value(0)
 
 	def use(self, remotePath, localPath):
-		"""The blue key on a film with this path, which is on the box at that one."""
+		"""The blue key on a film with this path, which is on the box at that one, or is not."""
 		self.view.widgets = {"file": _Value(remotePath)}
 		self.view.searchForLocalFile = lambda fileName: localPath
 		self.view.useForMappingHelper()
@@ -274,11 +285,43 @@ class TestTheBlueKeyOfTheViews(_InItsFolder):
 		self.assertIn("Mapping added successfully.", message)
 		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/Films & Series/", "/hdd/net/films/")])
 
+	def test_the_folders_that_are_the_same_are_left_out(self):
+		message = self.use("/volume1/video/Films/Alien/Alien.mkv", "/hdd/net/Films/Alien/Alien.mkv")
+		self.assertIn("Mapping added successfully.", message)
+		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/video/", "/hdd/net/")])
+
+	def test_a_path_of_windows_keeps_its_backslashes(self):
+		message = self.use("\\\\SERVER\\Films\\Alien.mkv", "/hdd/net/films/Alien.mkv")
+		self.assertIn("Mapping added successfully.", message)
+		self.assertEqual(self.paths(), [FILMS[1:], ("\\\\SERVER\\Films\\", "/hdd/net/films/")])
+
+	def test_the_same_mapping_is_not_stored_twice(self):
+		self.use("/volume1/video/Alien.mkv", "/hdd/net/films/Alien.mkv")
+		self.session.messages[:] = []
+		message = self.use("/volume1/video/Brazil.mkv", "/hdd/net/films/Brazil.mkv")
+		self.assertIn("Duplicate mapping detected.", message)
+		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/video/", "/hdd/net/films/")])
+
+	def test_a_film_that_is_not_on_the_box(self):
+		before = self.raw()
+		message = self.use("/volume1/video/Alien.mkv", None)
+		self.assertIn("Couldn't find the file on your box.", message)
+		self.assertEqual(self.raw(), before)
+
 	def test_a_file_that_cannot_be_read(self):
 		self.damage()
 		message = self.use("/volume1/music/Song.mp3", "/hdd/net/music/Song.mp3")
 		self.assertIn(UNREADABLE, message)
 		self.assertEqual(self.raw(), b"<xml><server")
+
+	def test_the_path_is_split_without_the_string_module(self):
+		# Python 2 has string.split and Python 3 does not: in 2 nothing but
+		# the code tells the one from the other
+		helper = _nodes("useForMappingHelper")[0]
+		imported = [alias.name for node in ast.walk(helper) if isinstance(node, ast.Import) for alias in node.names]
+		used = [node.attr for node in ast.walk(helper)
+			if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "string"]
+		self.assertEqual((imported, used), ([], []))
 
 
 if __name__ == "__main__":
