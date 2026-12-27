@@ -17,6 +17,15 @@ exception before it looked at anything. Now it is the path that is split.
 Python 2 has both, so there it is a test that reads the code which tells the
 old helper from the new one.
 
+A new mapping gets a number of its own: one more than the highest its server
+has in the file. It was one more than that of the last row of the list on the
+screen, and the blue key has no list on a screen: each of its mappings got the
+number 1, and the screen then went on from the last row, which repeated
+another. The red key deletes by number, so it took all those that shared one.
+A last row without a number, or with one that is not a number, ended the next
+one of the screen in an exception; now such a mapping does not count. Those
+that share a number already are left as they are, and so is the red key.
+
 DP_View cannot be imported offline: its methods are compiled out of the
 source.
 
@@ -46,6 +55,16 @@ UNREADABLE = "Something went wrong while opening mappings xml!"
 STORED = '<xml><server id="0"><mapping id="1" remotePathPart="/volume1/films/" localPathPart="/media/net/films/"/></server></xml>'
 FILMS = ("1", "/volume1/films/", "/media/net/films/")
 PY2 = sys.version_info[0] == 2
+
+
+def _file(mine, theirs=()):
+	"""One with mappings of these numbers for the server, and of those for another one.
+
+	None is a mapping without a number."""
+	def rows(numbers):
+		return "".join('<mapping%s remotePathPart="/volume1/old%d/" localPathPart="/media/net/old%d/"/>'
+			% ("" if number is None else ' id="%s"' % number, index, index) for index, number in enumerate(numbers))
+	return ('<xml><server id="0">%s</server><server id="5">%s</server></xml>' % (rows(mine), rows(theirs))).encode("utf-8")
 
 
 class _Session(object):
@@ -125,6 +144,11 @@ class _InItsFolder(unittest.TestCase):
 	def stored(self):
 		return [tuple(mapping.get(key) for key in ("id", "remotePathPart", "localPathPart"))
 			for mapping in getXmlContent(self.location).iter("mapping")]
+
+	def numbers(self, server="0"):
+		"""Those of the mappings of a server, as they are in the file."""
+		return [mapping.get("id") for node in getXmlContent(self.location).findall("server")
+			if node.get("id") == server for mapping in node.findall("mapping")]
 
 	def damage(self):
 		"""The file stops being one that can be read."""
@@ -253,8 +277,8 @@ class _Value(object):
 		return self.value
 
 
-class TestTheBlueKeyOfTheViews(_InItsFolder):
-	"""A film of the server that is also on the box, and the mapping made of both."""
+class _WithTheBlueKey(_InItsFolder):
+	"""A view whose blue key is "use for Mapping"."""
 
 	def setUp(self):
 		_InItsFolder.setUp(self)
@@ -271,36 +295,37 @@ class TestTheBlueKeyOfTheViews(_InItsFolder):
 
 	def use(self, remotePath, localPath):
 		"""The blue key on a film with this path, which is on the box at that one, or is not."""
+		self.session.messages[:] = []
 		self.view.widgets = {"file": _Value(remotePath)}
 		self.view.searchForLocalFile = lambda fileName: localPath
 		self.view.useForMappingHelper()
 		self.assertEqual(len(self.session.messages), 1)
 		return self.session.messages[0]
 
-	def paths(self):
-		return [mapping[1:] for mapping in self.stored()]
+
+class TestTheBlueKeyOfTheViews(_WithTheBlueKey):
+	"""A film of the server that is also on the box, and the mapping made of both."""
 
 	def test_the_mapping_is_made_of_what_differs(self):
 		message = self.use("/volume1/Films & Series/Alien.mkv", "/hdd/net/films/Alien.mkv")
 		self.assertIn("Mapping added successfully.", message)
-		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/Films & Series/", "/hdd/net/films/")])
+		self.assertEqual(self.stored(), [FILMS, ("2", "/volume1/Films & Series/", "/hdd/net/films/")])
 
 	def test_the_folders_that_are_the_same_are_left_out(self):
 		message = self.use("/volume1/video/Films/Alien/Alien.mkv", "/hdd/net/Films/Alien/Alien.mkv")
 		self.assertIn("Mapping added successfully.", message)
-		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/video/", "/hdd/net/")])
+		self.assertEqual(self.stored(), [FILMS, ("2", "/volume1/video/", "/hdd/net/")])
 
 	def test_a_path_of_windows_keeps_its_backslashes(self):
 		message = self.use("\\\\SERVER\\Films\\Alien.mkv", "/hdd/net/films/Alien.mkv")
 		self.assertIn("Mapping added successfully.", message)
-		self.assertEqual(self.paths(), [FILMS[1:], ("\\\\SERVER\\Films\\", "/hdd/net/films/")])
+		self.assertEqual(self.stored(), [FILMS, ("2", "\\\\SERVER\\Films\\", "/hdd/net/films/")])
 
 	def test_the_same_mapping_is_not_stored_twice(self):
 		self.use("/volume1/video/Alien.mkv", "/hdd/net/films/Alien.mkv")
-		self.session.messages[:] = []
 		message = self.use("/volume1/video/Brazil.mkv", "/hdd/net/films/Brazil.mkv")
 		self.assertIn("Duplicate mapping detected.", message)
-		self.assertEqual(self.paths(), [FILMS[1:], ("/volume1/video/", "/hdd/net/films/")])
+		self.assertEqual(self.stored(), [FILMS, ("2", "/volume1/video/", "/hdd/net/films/")])
 
 	def test_a_film_that_is_not_on_the_box(self):
 		before = self.raw()
@@ -322,6 +347,104 @@ class TestTheBlueKeyOfTheViews(_InItsFolder):
 		used = [node.attr for node in ast.walk(helper)
 			if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "string"]
 		self.assertEqual((imported, used), ([], []))
+
+
+class TestTheNumberOfANewMapping(_WithTheBlueKey):
+	"""One more than the highest its server has in the file, whoever adds it."""
+
+	def blue(self, theirs, ours):
+		"""The blue key on a film that is in this folder of the server and in that one of the box."""
+		message = self.use("/volume1/%s/Film.mkv" % theirs, "/hdd/net/%s/Film.mkv" % ours)
+		self.assertIn("Mapping added successfully.", message)
+
+	def screen(self, name):
+		"""The screen of the mappings: a folder of the server, and then one of the box."""
+		screen = _Mappings(self.location)
+		screen.choice = "/volume1/%s/" % name
+		screen.setLocalPathCallback("/media/net/%s/" % name)
+		self.assertEqual((screen.session.messages, screen.closed), ([], 1))
+
+	def test_the_blue_key_goes_on_from_what_is_stored(self):
+		self.blue("music", "audio")
+		self.assertEqual(self.stored(), [FILMS, ("2", "/volume1/music/", "/hdd/net/audio/")])
+		self.blue("series", "shows")
+		self.assertEqual(self.numbers(), ["1", "2", "3"])
+
+	def test_the_screen_the_blue_key_and_the_screen(self):
+		self.screen("music")
+		self.blue("series", "shows")
+		self.screen("photos")
+		self.assertEqual(self.numbers(), ["1", "2", "3", "4"])
+
+	def test_the_blue_key_the_screen_and_the_blue_key(self):
+		self.blue("music", "audio")
+		self.screen("series")
+		self.blue("photos", "pictures")
+		self.assertEqual(self.numbers(), ["1", "2", "3", "4"])
+
+	def test_the_first_one_of_a_server_by_the_blue_key(self):
+		self.write(b'<xml><server id="5"><mapping id="7" remotePathPart="/a/" localPathPart="/b/"/></server></xml>')
+		self.blue("music", "audio")
+		self.assertEqual((self.numbers(), self.numbers("5")), (["1"], ["7"]))
+
+	def test_a_server_that_has_none_left(self):
+		self.write(b'<xml><server id="0"/></xml>')
+		self.blue("music", "audio")
+		self.assertEqual(self.numbers(), ["1"])
+
+	def test_the_highest_counts_and_not_the_last_for_the_screen(self):
+		self.write(_file(["10", "9"]))
+		self.screen("music")
+		self.assertEqual(self.numbers(), ["10", "9", "11"])
+
+	def test_the_highest_counts_and_not_the_last_for_the_blue_key(self):
+		self.write(_file(["10", "9"]))
+		self.blue("music", "audio")
+		self.assertEqual(self.numbers(), ["10", "9", "11"])
+
+	def test_a_number_that_is_free_in_between_is_not_taken(self):
+		self.write(_file(["1", "3"]))
+		self.blue("music", "audio")
+		self.assertEqual(self.numbers(), ["1", "3", "4"])
+
+	def test_those_of_another_server_do_not_count(self):
+		self.write(_file(["1"], theirs=["7", "8"]))
+		self.blue("music", "audio")
+		self.screen("series")
+		self.assertEqual((self.numbers(), self.numbers("5")), (["1", "2", "3"], ["7", "8"]))
+
+	def test_a_file_with_a_number_twice_gets_no_more_of_them(self):
+		# what the blue key left before, which stays as it is
+		self.write(_file(["1", "1"]))
+		before = self.stored()
+		self.blue("music", "audio")
+		self.screen("series")
+		self.assertEqual(self.numbers(), ["1", "1", "2", "3"])
+		self.assertEqual(self.stored()[:2], before)
+
+	def test_the_red_key_on_an_old_one_leaves_that_of_the_blue_key(self):
+		self.blue("music", "audio")
+		screen = _Mappings(self.location)
+		self.assertEqual(screen["content"].getCurrent()[1][7], "1")
+		screen.redKey()
+		self.assertEqual(self.stored(), [("2", "/volume1/music/", "/hdd/net/audio/")])
+		self.assertEqual((screen.session.messages, screen.closed), ([], 1))
+
+	def test_a_number_that_is_not_one_does_not_count_for_the_screen(self):
+		# written by hand, and the last row: the screen went on from it
+		self.write(_file(["2", "x"]))
+		self.screen("music")
+		self.assertEqual(self.numbers(), ["2", "x", "3"])
+
+	def test_a_mapping_without_a_number_does_not_count_for_the_screen(self):
+		self.write(_file(["2", None]))
+		self.screen("music")
+		self.assertEqual(self.numbers(), ["2", None, "3"])
+
+	def test_neither_of_them_counts_for_the_blue_key(self):
+		self.write(_file(["x", "2", None]))
+		self.blue("music", "audio")
+		self.assertEqual(self.numbers(), ["x", "2", None, "3"])
 
 
 if __name__ == "__main__":

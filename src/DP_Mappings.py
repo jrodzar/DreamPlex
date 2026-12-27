@@ -240,7 +240,7 @@ class DPS_Mappings(Screen):
 
 class DPS_MappingsEntryList(MenuList):
 
-	lastMappingId = 0  # we use this to find the next id if we add a new element
+	lastMappingId = 0  # that of the last row buildList() made: the next id comes from the file
 	location = None
 
 	def __init__(self, menuList, serverID, tree, enableWrapAround=True):
@@ -326,6 +326,23 @@ class DPS_MappingsEntryList(MenuList):
 	#===========================================================================
 	#
 	#===========================================================================
+	def nextMappingId(self, server):
+		printl("", self, "S")
+
+		highest = 0
+		for mapping in server.findall("mapping"):
+			try:
+				highest = max(highest, int(mapping.get("id")))
+			except (TypeError, ValueError):
+				# no id, or one that is not a number: it does not count
+				pass
+
+		printl("", self, "C")
+		return highest + 1
+
+	#===========================================================================
+	#
+	#===========================================================================
 	def addNewMapping(self, remotePath, localPath):
 		printl("", self, "S")
 
@@ -336,9 +353,6 @@ class DPS_MappingsEntryList(MenuList):
 			printl("", self, "C")
 			return False
 
-		newId = int(self.lastMappingId) + 1
-
-		printl("newId: " + str(newId), self, "D")
 		printl("remotePath: " + str(remotePath), self, "D")
 		printl("localPath: " + str(localPath), self, "D")
 
@@ -348,6 +362,13 @@ class DPS_MappingsEntryList(MenuList):
 			printl("servername: " + str(server.get('id')), self, "D")
 			if str(server.get('id')) == str(self.serverID):
 				existingServer = True
+
+				# one more than the highest id this server has in the file. It
+				# was one more than that of the last row of a list on screen,
+				# and "use for Mapping" has none: each of its mappings got the
+				# id 1, and the red key deletes all those of an id
+				newId = self.nextMappingId(server)
+				printl("newId: " + str(newId), self, "D")
 
 				# as values. They were part of the name of the tag, which is
 				# written as it is: a path with & " or < in it left a file that
