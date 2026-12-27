@@ -272,7 +272,13 @@ class DPS_ServerMenu(DPH_Screen, DPH_HorizontalMenu, DPH_ScreenHelper, DPH_Filte
 
 		# now add all home users
 		self.homeUsersObject = DPS_Users(self.session, self.g_serverConfig.id.value, self.plexInstance)
-		homeUsersFromServer = self.homeUsersObject["content"].getHomeUsersFromServer()
+		if self.homeUsersObject.error:
+			# the file of the users cannot be read, and that screen has no
+			# list then: the owner of the account is offered alone
+			printl("the home users cannot be read", self, "E")
+			homeUsersFromServer = None
+		else:
+			homeUsersFromServer = self.homeUsersObject["content"].getHomeUsersFromServer()
 
 		if homeUsersFromServer is not None:
 			for user in homeUsersFromServer.findall('user'):

@@ -1009,9 +1009,11 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 			checkXmlFile(self.location)
 			tree = getXmlContent(self.location)
 
-			isUnique = self.checkForDuplicateMapping(serverID, tree, currentRemotePath, currentLocalPath)
-
-			if isUnique:
+			if tree is None:
+				# a file that cannot be read: nothing is looked up in it, and
+				# nothing is written over it
+				text = _("Something went wrong while opening mappings xml!")
+			elif self.checkForDuplicateMapping(serverID, tree, currentRemotePath, currentLocalPath):
 				mappingsObject = DPS_MappingsEntryList([], serverID, tree)
 				mappingsObject.addNewMapping(currentRemotePath, currentLocalPath)
 				text = "Mapping added successfully.\n\nRemotePath: " + str(currentRemotePath) + "\nLocalPath: " + str(currentLocalPath)

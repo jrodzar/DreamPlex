@@ -309,12 +309,15 @@ class DPS_Users(Screen):
 	#===================================================================
 	def finishUserEntry(self, replacedId):
 		printl("", self, "S")
-		self.session.open(MessageBox, _("Confirmed User from Plex was configured!"), MessageBox.TYPE_INFO)
 
 		if replacedId is not None:
 			self["content"].deleteSelectedUser(replacedId)
 
-		self["content"].addNewUser(self.username, self.pin, self.authenticationToken, self.myId)
+		# neither does a thing to a file that cannot be read
+		if self["content"].addNewUser(self.username, self.pin, self.authenticationToken, self.myId):
+			self.session.open(MessageBox, _("Confirmed User from Plex was configured!"), MessageBox.TYPE_INFO)
+		else:
+			self.session.open(MessageBox, _("Something went wrong while opening users xml!"), MessageBox.TYPE_INFO)
 
 		# the rows on the screen are those of the file when it opened, and
 		# the keys work on them
@@ -335,7 +338,8 @@ class DPS_Users(Screen):
 			currentId = content[1][7]
 			printl("currentId: " + str(currentId), self, "D")
 
-			self["content"].deleteSelectedUser(currentId)
+			if not self["content"].deleteSelectedUser(currentId):
+				self.session.open(MessageBox, _("Something went wrong while opening users xml!"), MessageBox.TYPE_INFO)
 		self.close()
 
 		printl("", self, "C")
@@ -443,6 +447,12 @@ class DPS_UsersEntryList(MenuList):
 	def deleteSelectedUser(self, userId):
 		printl("", self, "S")
 		tree = getXmlContent(self.location)
+		if tree is None:
+			# a file that cannot be read is left as it is
+			printl("the file of the users cannot be read, leaving ...", self, "E")
+			printl("", self, "C")
+			return False
+
 		printl("serverID: " + str(self.serverID), self, "D")
 		for server in tree.findall("server"):
 			printl("servername: " + str(server.get('id')), self, "D")
@@ -454,6 +464,7 @@ class DPS_UsersEntryList(MenuList):
 						server.remove(user)
 						writeXmlContent(tree, self.location)
 		printl("", self, "C")
+		return True
 
 	#===========================================================================
 	#
@@ -462,6 +473,11 @@ class DPS_UsersEntryList(MenuList):
 		printl("", self, "S")
 
 		tree = getXmlContent(self.location)
+		if tree is None:
+			# a file that cannot be read is left as it is
+			printl("the file of the users cannot be read, leaving ...", self, "E")
+			printl("", self, "C")
+			return False
 
 		newId = myId  # int(self.lastMappingId) + 1
 
@@ -477,15 +493,24 @@ class DPS_UsersEntryList(MenuList):
 			if str(server.get('id')) == str(self.serverID):
 				existingServer = True
 
-				server.append(etree.Element('user id="' + str(newId) + '" username="' + username + '" pin="' + pin + '" token="' + authenticationToken + '"'))
+				# as values. They were part of the name of the tag, which is
+				# written as it is: a name with & " or < in it left a file that
+				# could not be read any more
+				user = etree.SubElement(server, "user")
+				user.set("id", str(newId))
+				user.set("username", username)
+				user.set("pin", pin)
+				user.set("token", authenticationToken)
 				writeXmlContent(tree, self.location)
 
 		if not existingServer:  # this server has no node in the xml
 			printl("expanding server list", self, "D")
-			tree.append(etree.Element('server id="' + str(self.serverID) + '"'))
+			etree.SubElement(tree, "server").set("id", str(self.serverID))
 			writeXmlContent(tree, self.location)
 
 			# now lets go through the xml again to add the mapping to the server
-			self.addNewUser(username, pin, authenticationToken, newId)
+			printl("", self, "C")
+			return self.addNewUser(username, pin, authenticationToken, newId)
 
 		printl("", self, "C")
+		return True

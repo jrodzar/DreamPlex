@@ -208,7 +208,8 @@ class DPS_Mappings(Screen):
 			printl("remotePath: " + str(callback), self, "D")
 			self.remotePath = str(callback)
 
-			self["content"].addNewMapping(self.remotePath, self.localPath)
+			if not self["content"].addNewMapping(self.remotePath, self.localPath):
+				self.session.open(MessageBox, _("Something went wrong while opening mappings xml!"), MessageBox.TYPE_INFO)
 		else:
 			self.session.open(MessageBox, _("Adding new mapping was not completed"), MessageBox.TYPE_INFO)
 
@@ -226,7 +227,8 @@ class DPS_Mappings(Screen):
 			currentId = content[1][7]
 			printl("currentId: " + str(currentId), self, "D")
 
-			self["content"].deleteSelectedMapping(currentId)
+			if not self["content"].deleteSelectedMapping(currentId):
+				self.session.open(MessageBox, _("Something went wrong while opening mappings xml!"), MessageBox.TYPE_INFO)
 		self.close()
 
 		printl("", self, "C")
@@ -302,6 +304,12 @@ class DPS_MappingsEntryList(MenuList):
 	def deleteSelectedMapping(self, mappingId):
 		printl("", self, "S")
 		tree = getXmlContent(self.location)
+		if tree is None:
+			# a file that cannot be read is left as it is
+			printl("the file of the mappings cannot be read, leaving ...", self, "E")
+			printl("", self, "C")
+			return False
+
 		printl("serverID: " + str(self.serverID), self, "D")
 		for server in tree.findall("server"):
 			printl("servername: " + str(server.get('id')), self, "D")
@@ -313,6 +321,7 @@ class DPS_MappingsEntryList(MenuList):
 						server.remove(mapping)
 						writeXmlContent(tree, self.location)
 		printl("", self, "C")
+		return True
 
 	#===========================================================================
 	#
@@ -321,6 +330,11 @@ class DPS_MappingsEntryList(MenuList):
 		printl("", self, "S")
 
 		tree = getXmlContent(self.location)
+		if tree is None:
+			# a file that cannot be read is left as it is
+			printl("the file of the mappings cannot be read, leaving ...", self, "E")
+			printl("", self, "C")
+			return False
 
 		newId = int(self.lastMappingId) + 1
 
@@ -335,15 +349,23 @@ class DPS_MappingsEntryList(MenuList):
 			if str(server.get('id')) == str(self.serverID):
 				existingServer = True
 
-				server.append(etree.Element('mapping id="' + str(newId) + '" remotePathPart="' + remotePath + '" localPathPart="' + localPath + '"'))
+				# as values. They were part of the name of the tag, which is
+				# written as it is: a path with & " or < in it left a file that
+				# could not be read any more
+				mapping = etree.SubElement(server, "mapping")
+				mapping.set("id", str(newId))
+				mapping.set("remotePathPart", remotePath)
+				mapping.set("localPathPart", localPath)
 				writeXmlContent(tree, self.location)
 
 		if not existingServer:  # this server has no node in the xml
 			printl("expanding server list", self, "D")
-			tree.append(etree.Element('server id="' + str(self.serverID) + '"'))
+			etree.SubElement(tree, "server").set("id", str(self.serverID))
 			writeXmlContent(tree, self.location)
 
 			# now lets go through the xml again to add the mapping to the server
-			self.addNewMapping(remotePath, localPath)
+			printl("", self, "C")
+			return self.addNewMapping(remotePath, localPath)
 
 		printl("", self, "C")
+		return True

@@ -6,6 +6,7 @@ class Screen(object):
 	def __init__(self, session=None, *args, **kwargs):
 		self.session = session
 		self.onLayoutFinish = []
+		self.onShown = []
 		self.onFirstExecBegin = []
 		self.onClose = []
 

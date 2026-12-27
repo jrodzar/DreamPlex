@@ -25,13 +25,25 @@ those rows: a second edit took the place of nobody.
 
 Read in the code on 2026-12-26, the listbox in the source of the images (6.4
 and master); not seen on a receiver.
+
+And the file: a user was written to it as a tag made of text, name and all,
+and a tag is written as it is. A name with & " or < left a file that could not
+be read any more, by this screen or by the server menu, and the message said
+the user was configured. Now the name is a value, written as one.
+
+A file that cannot be read is left as it is: nothing is written over it, and a
+message says so. Whoever has one must delete it by hand.
+
+Run here on 2026-12-27, in both Pythons; not seen on a receiver.
 """
 from __future__ import absolute_import
 
 import os
 import shutil
+import sys
 import tempfile
 import unittest
+from xml.sax.saxutils import quoteattr
 
 try:
 	from tests import helpers
@@ -50,6 +62,7 @@ EVERYBODY = '<home><User id="1" title="Ann"/><User id="2" title="Ben"/><User id=
 TOKEN = '<user id="%s" title="x" authenticationToken="token-%s"/>'
 # made up: what plex.tv answers to a pin it does not take was not captured
 NO_USER = '<errors><error code="1041">Invalid PIN</error></errors>'
+UNREADABLE = "Something went wrong while opening users xml!"
 STORED = '<xml><server id="0"><user id="1" username="Ann" pin="1111" token="token-1"/><user id="2" username="Ben" pin="" token="token-2"/></server></xml>'
 
 
@@ -319,12 +332,101 @@ class TestAddingAUser(unittest.TestCase):
 		self.assertEqual(self.names(), ["Cat", "Ann"])
 		self.assertEqual(self.on_screen(), ["Cat", "Ann"])
 
-	def test_a_file_that_cannot_be_read_again_leaves_the_list_as_it_was(self):
-		self.knows("3", "")
-		before = self.screen["content"].shown()
-		self.screen["content"].addNewUser = lambda *user: None
+	def stores(self, name):
+		"""The user is stored and shown with the name that was typed, and so is the next one."""
+		self.plextv.answers[HOME] = '<home><User id="9" title=%s/><User id="3" title="Cat"/></home>' % quoteattr(name)
+		for userId in ("9", "3"):
+			self.plextv.answers[(SWITCH % (userId, "4321"), "owner")] = TOKEN % (userId, userId)
+		self.screen.greenKey()
+		self.screen.type(name, "4321")
+		self.answer()
+		self.assertEqual(self.screen["content"].stored()[-1], ("9", name, "4321", "token-9"))
+		self.screen.greenKey()
+		self.screen.type("Cat", "4321")
+		self.answer()
+		self.assertEqual(self.names()[-2:], [name, "Cat"])
+		self.assertEqual(self.screen["content"].shown(), self.screen["content"].stored())
+		self.assertEqual(self.session.messages, ["Confirmed User from Plex was configured!"] * 2)
+
+	def test_a_name_with_an_ampersand(self):
+		self.stores("Mom & Dad")
+
+	def test_a_name_with_a_quote(self):
+		self.stores('Tom "T" Jones')
+
+	def test_a_name_with_a_less_than(self):
+		self.stores("a<b")
+
+	def test_a_name_with_the_signs_that_did_no_harm(self):
+		self.stores("Dad's > mine")
+
+	def test_such_a_name_for_the_first_user(self):
+		os.remove(self.location)
+		users.checkXmlFile(self.location)
+		self.open()
+		self.stores("Mom & Dad")
+		self.assertEqual(self.names(), ["Mom & Dad", "Cat"])
+
+	def test_every_value_is_stored_as_it_was_given(self):
+		user = ("7", 'N & "M" <', '1 & "2" <', 't & "u" <')
+		self.screen["content"].addNewUser(user[1], user[2], user[3], user[0])
+		self.assertEqual(self.screen["content"].stored(), [("1", "Ann", "1111", "token-1"), ("2", "Ben", "", "token-2"), user])
+
+	def test_a_name_with_an_accent_leaves_a_file_that_can_be_read(self):
+		# Python 3 stores it. Python 2 has it in bytes, and with ASCII as its
+		# default encoding, as here, those are not written: known, not looked
+		# into. Nothing is lost by it. That of a 6.4 image was not measured
+		name = "N\xc3\xbaria" if sys.version_info[0] == 2 else u"N\u00faria"
+		try:
+			self.screen["content"].addNewUser(name, "", "token-9", "9")
+		except UnicodeDecodeError:
+			self.assertEqual(sys.version_info[0], 2)
+			self.assertEqual(self.names(), ["Ann", "Ben"])
+		else:
+			self.assertEqual(self.names(), ["Ann", "Ben", name])
+
+	def damage(self):
+		"""The file stops being one that can be read, while the screen is open."""
 		with open(self.location, "wb") as handle:
 			handle.write(b"<xml><server")
+
+	def left_as_it_is(self, before):
+		"""Nothing is written over it, the list stays, and one message says so."""
+		with open(self.location, "rb") as handle:
+			self.assertEqual(handle.read(), b"<xml><server")
+		self.assertEqual(self.screen["content"].shown(), before)
+		self.assertEqual(self.session.messages, [UNREADABLE])
+
+	def test_a_new_user_and_a_file_that_cannot_be_read(self):
+		self.knows("3", "")
+		before = self.screen["content"].shown()
+		self.damage()
+		self.screen.greenKey()
+		self.screen.type("Cat", "")
+		self.answer()
+		self.left_as_it_is(before)
+
+	def test_an_edit_and_a_file_that_cannot_be_read(self):
+		self.knows("3", "")
+		before = self.screen["content"].shown()
+		self.damage()
+		self.screen.yellowKey()
+		self.screen.type("Cat", "")
+		self.answer()
+		self.left_as_it_is(before)
+
+	def test_the_red_key_and_a_file_that_cannot_be_read(self):
+		before = self.screen["content"].shown()
+		self.damage()
+		self.screen.redKey()
+		self.left_as_it_is(before)
+
+	def test_a_file_that_cannot_be_read_again_leaves_the_list_as_it_was(self):
+		# it was stored, and then the file cannot be read: the rows stay
+		self.knows("3", "")
+		before = self.screen["content"].shown()
+		self.screen["content"].addNewUser = lambda *user: True
+		self.damage()
 		self.screen.greenKey()
 		self.screen.type("Cat", "")
 		self.answer()
