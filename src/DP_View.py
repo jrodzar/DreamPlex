@@ -1058,8 +1058,12 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 		printl("currentLocalPath: " + str(currentLocalPath), self, "D")
 		printl("currentLimiter: " + str(currentLimiter), self, "D")
 
-		localPathIndex = str(currentLocalPath).find(str(currentLimiter))
-		remotePathIndex = str(currentRemotePath).find(str(currentLimiter))
+		# the limiter has to be the last name of both paths, and the whole of
+		# it. It was looked for as a piece of text, and both paths were cut
+		# where it first came: "music" was found in "music.box", and a folder
+		# that a path had twice was cut at the first one
+		localPathIndex = self.getIndexOfLastName(currentLocalPath, currentLimiter)
+		remotePathIndex = self.getIndexOfLastName(currentRemotePath, currentLimiter)
 
 		printl("localPathIndex: " + str(localPathIndex), self, "D")
 		printl("remotePathIndex: " + str(remotePathIndex), self, "D")
@@ -1078,6 +1082,25 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 
 		printl("", self, "C")
 		return remotePathResult, localPathResult, reductionSuccessState
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def getIndexOfLastName(self, path, name):
+		printl("", self, "S")
+
+		path = str(path)
+		if path.endswith("/"):
+			# a folder: the slash it ends in is not part of its name
+			path = path[:-1]
+
+		# where the last name begins, or -1 if it is another one
+		index = path.rfind("/") + 1
+		if path[index:] != str(name):
+			index = -1
+
+		printl("", self, "C")
+		return index
 
 	#===========================================================================
 	#
