@@ -111,7 +111,9 @@ class DPS_PathSelector(Screen, DPH_PlexScreen):
 	def cancel(self):
 		printl("", self, "S")
 
-		self.close(self["filelist"].getSelection()[0], self.myType)
+		# no folder is the answer. It was the folder under the cursor, the one
+		# the green key answers with: "Cancel" and EXIT chose it as well
+		self.close(None, self.myType)
 
 		printl("", self, "C")
 
