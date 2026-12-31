@@ -62,6 +62,8 @@ HANDLERS = (
 	"handleProgress", "stopTranscoding", "leavePlayerConfirmed", "updateTimeline", "buildTimelineUrl",
 	"getPlaybackPosition", "getMediaDuration", "pauseService", "unPauseService", "onSeekStateChanged",
 	"keepTranscoderAlive", "setPlayerData", "doSeek", "doSeekRelative", "forgetWinding", "stopWinding",
+	"playNextEntry", "playPreviousEntry", "doEofInternal",
+	"nextPlaylistEntryAvailable", "__evEOF",
 )
 
 # the calls to the server the player makes that are NOT reports of a playback,
@@ -401,6 +403,7 @@ class PlayerCase(unittest.TestCase):
 			"eTimer": _Timer,
 			"TIMELINE_INTERVAL_MS": 5000,
 		}
+		self.namespace = namespace
 		handlers, attributes = _compile_player(namespace)
 		members = dict(attributes)
 		members.update(handlers)

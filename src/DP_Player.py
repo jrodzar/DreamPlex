@@ -167,6 +167,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	playSessionID = None
 	reportsPlayback = None
 	reportedPaused = False
+	endHandled = False  # the image said "playing" when this title ended, see doEofInternal()
 	playbackClock = None
 	timelineWatcher = None
 	seekwatcherThread = None
@@ -692,6 +693,11 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		# first we write back the state of the current file to the plex server
 		self.handleProgress()
 
+		# the image drops a winding by itself only if the next title takes
+		# longer to start than a tick of its timer (0.2 s): with a quick server
+		# it would begin without sound, or jumping
+		self.forgetWinding()
+
 		printl("currentIndex: " + str(self.currentIndex), self, "D")
 		# increase position
 		self.currentIndex += 1
@@ -720,6 +726,11 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		printl("", self, "S")
 		# first we write back the state of the current file to the plex server
 		self.handleProgress()
+
+		# the image drops a winding by itself only if that title takes
+		# longer to start than a tick of its timer (0.2 s): with a quick server
+		# it would begin without sound, or jumping
+		self.forgetWinding()
 
 		self.currentIndex -= 1
 
@@ -1374,6 +1385,10 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	def __evEOF(self):
 		printl("", self, "S")
 
+		# whatever the image had to say of this end, see doEofInternal(), it
+		# says in one go
+		self.endHandled = False
+
 		printl("got evEOF", self, "W")
 
 		try:
@@ -1582,6 +1597,15 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	#===========================================================================
 	def doEofInternal(self, playing):
 		printl("", self, "S")
+
+		# a title that ends at 2x or 4x: the image says so twice, the second
+		# time with playing False, and the next title of a list was skipped
+		# (InfoBarGenerics of OpenATV 6.4 to 8.0). In a pause that is the only
+		# call
+		if self.endHandled and not playing:
+			printl("", self, "C")
+			return
+		self.endHandled = playing
 
 		if self.autoPlayMode:
 			if not self.nextPlaylistEntryAvailable():
