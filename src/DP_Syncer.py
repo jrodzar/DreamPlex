@@ -971,9 +971,6 @@ class BackgroundMediaSyncer(Thread):
 		self.sectionCount = len(self.sectionList)
 		printl("sectionList: " + str(self.sectionList), self, "D")
 
-		# get servername
-		self.prefix = self.plexInstance.getServerName().lower()
-
 		# prepare variants
 		self.prepareMediaVariants()
 
@@ -1140,6 +1137,9 @@ class BackgroundMediaSyncer(Thread):
 			self.messages.push((THREAD_WORKING, msg_text))
 			self.messagePump.send(0)
 
+			# the name that the list and the player will look for
+			prefix = self.plexInstance.getImagePrefix(media[1]["server"])
+
 			for variant in self.backdropVariants:
 				sleep(0.2)
 				# interupt if needed
@@ -1151,7 +1151,7 @@ class BackgroundMediaSyncer(Thread):
 				t_postfix = variant[2]
 
 				# location string
-				location = config.plugins.dreamplex.mediafolderpath.value + str(self.prefix) + "_" + str(media[1]["ratingKey"]) + str(t_postfix)
+				location = config.plugins.dreamplex.mediafolderpath.value + prefix + "_" + str(media[1]["ratingKey"]) + str(t_postfix)
 
 				# check if backdrop exists
 				if fileExists(location):
@@ -1177,7 +1177,7 @@ class BackgroundMediaSyncer(Thread):
 				t_postfix = variant[2]
 
 				# location string
-				location = config.plugins.dreamplex.mediafolderpath.value + str(self.prefix) + "_" + str(media[1]["ratingKey"]) + str(t_postfix)
+				location = config.plugins.dreamplex.mediafolderpath.value + prefix + "_" + str(media[1]["ratingKey"]) + str(t_postfix)
 
 				# check if poster exists
 				if fileExists(location):

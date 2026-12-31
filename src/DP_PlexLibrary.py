@@ -50,6 +50,7 @@ except:
 	from urlparse import urljoin
 
 from base64 import b64encode
+from binascii import crc32
 from threading import Lock
 from Components.config import config
 from random import seed
@@ -179,6 +180,9 @@ class PlexLibrary(Screen):
 	g_serverDict = []
 	g_serverVersion = None
 	g_myplex_accessTokenDict = {}
+	# of every plex.tv entry, by id(): address of a server -> which server it is.
+	# Shared, as the screens of the settings make a library of their own
+	g_serversOfEntry = {}
 	g_sectionCache = None
 	g_multiUser = False  # this is only true if we use plex.tv Connection and we have a plexPlass Account active on the server
 	seenPic = "seen-fs8.png"
@@ -456,6 +460,9 @@ class PlexLibrary(Screen):
 			counter = 0
 
 			printl("entries: " + str(entries), self, "D")
+
+			if self.serverConfig_connectionType == "2":
+				self.rememberServers(entries)
 
 			summerizeServers = config.plugins.dreamplex.summerizeServers.value
 
@@ -3575,6 +3582,62 @@ class PlexLibrary(Screen):
 	#===========================================================================
 	#
 	#===========================================================================
+	def rememberServers(self, sections):
+		"""
+		Which servers the account of a plex.tv entry has, for getImagePrefix().
+		By what plex.tv calls them: the address of one at home changes.
+		"""
+		printl("", self, "S")
+
+		servers = {}
+		for section in sections:
+			address = "%s:%s" % (section.get("address"), section.get("port"))
+			servers[address] = section.get("machineIdentifier") or address
+
+		self.g_serversOfEntry[id(self.g_serverConfig)] = servers
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def getImagePrefix(self, server):
+		"""
+		What the names of the picture files of a title begin with: the name of
+		the entry. The number that follows is one of the server of the title,
+		and any other server has a title with that number too. So where the
+		name of the entry can mean more than one server, which one goes with
+		it. Only there: with one server, and a name of its own, the pictures
+		already on the box go on being found.
+
+		@param server: host:port of the server the title is on. Of use with
+				plex.tv; any other entry is one server, whatever address its
+				name resolves to today
+		"""
+		printl("", self, "S")
+
+		name = self.serverConfig_Name.lower()
+		servers = {}
+		if self.serverConfig_connectionType == "2":
+			servers = self.g_serversOfEntry.get(id(self.g_serverConfig), {})
+		several = len(set(servers.values())) > 1
+
+		mine = _addressOf(self.g_serverConfig)
+		for entry in config.plugins.dreamplex.Entries:
+			if entry is not self.g_serverConfig and str(entry.name.value).lower() == name:
+				# of two plex.tv entries nobody knows whether it is one account
+				several = several or mine is None or _addressOf(entry) != mine
+
+		if several:
+			which = str(servers.get(server, server) if mine is None else mine)
+			name = "%s-%08x" % (name, crc32(which.encode("utf-8")) & 0xffffffff)
+
+		printl("", self, "C")
+		return name
+
+	#===========================================================================
+	#
+	#===========================================================================
 	def setServerDetails(self):
 		printl("", self, "S")
 
@@ -3959,3 +4022,16 @@ class PlexLibrary(Screen):
 
 		printl("", self, "C")
 		return self.g_serverConfig
+
+
+def _addressOf(serverConfig):
+	"""host:port of an entry; None with plex.tv, where the account says it."""
+	if serverConfig.connectionType.value == "2":
+		return None
+
+	if serverConfig.connectionType.value == "0":
+		host = "%d.%d.%d.%d" % tuple(serverConfig.ip.value)
+	else:
+		host = str(serverConfig.dns.value)
+
+	return "%s:%s" % (host, serverConfig.port.value)

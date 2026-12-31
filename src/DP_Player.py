@@ -2106,7 +2106,7 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		printl("", self, "S")
 
 		mediaPath = config.plugins.dreamplex.mediafolderpath.value
-		image_prefix = Singleton().getPlexInstance().getServerName().lower()
+		image_prefix = Singleton().getPlexInstance().getImagePrefix(self.server)
 
 		self.poster_postfix = "_poster_" + self.width + "x" + self.height + "_v2.jpg"
 

@@ -242,9 +242,6 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 		self.liveTvInViews = config.plugins.dreamplex.liveTvInViews.value
 		self.startWithFilterMode = config.plugins.dreamplex.startWithFilterMode.value
 
-		# get data from plex library
-		self.image_prefix = self.plexInstance.getServerName().lower()
-
 		# get server config
 		self.serverConfig = self.plexInstance.getServerConfig()
 
@@ -3489,6 +3486,8 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 			self.pname = "temp"
 			self.bname = "temp"
 			self.mediaPath = config.plugins.dreamplex.logfolderpath.value
+
+		self.image_prefix = self.plexInstance.getImagePrefix(self.details.get("server"))
 
 		printl("bname: " + str(self.bname), self, "D")
 		printl("pname: " + str(self.pname), self, "D")
