@@ -138,6 +138,9 @@
     <!-- hintbox -->
     <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod/images/hintbox-fs8.png" position="20,560" zPosition="1" size="1227,93" transparent="0" />
     <widget source="help" render="Label" position="40,565" size="1190,80" font="OpenSans; 18" foregroundColor="foreground" backgroundColor="background" zPosition="30" transparent="1" />
+
+    <!-- the letters of the number keys go here, on a row with text -->
+    <widget name="HelpWindow" position="785,548" size="1,1" zPosition="0" />
     <widget name="btn_green" zPosition="6" position="20,687" size="12,17" alphatest="blend" />
     <widget name="btn_greenText" position="40,677" zPosition="9" size="231,37" font="OpenSans;16" halign="left" valign="center" foregroundColor="grey" backgroundColor="background" transparent="1" />
   </screen>
@@ -208,6 +211,9 @@
     <!-- hintbox -->
     <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod/images/hintbox-fs8.png" position="20,560" zPosition="1" size="1227,93" transparent="0" />
     <widget source="help" render="Label" position="40,565" size="1190,80" font="OpenSans; 18" foregroundColor="foreground" backgroundColor="background" zPosition="30" transparent="1" />
+
+    <!-- the letters of the number keys go here, on a row with text -->
+    <widget name="HelpWindow" position="785,548" size="1,1" zPosition="0" />
     <!-- functions -->
     <widget name="btn_red" zPosition="6" position="100,687" size="12,17" alphatest="blend" />
     <widget name="btn_redText" position="120,677" zPosition="9" size="231,37" font="OpenSans;14" halign="left" valign="center" foregroundColor="grey" backgroundColor="background" transparent="1" />

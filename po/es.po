@@ -1496,8 +1496,8 @@ msgid " >> plex.tv Token"
 msgstr " >> Token de plex.tv"
 
 #: /hdd/workspaces/DreamPlex/src/DP_Server.py
-msgid "Filled in automatically after a successful login. You can also paste a token here to use one issued elsewhere - leave it empty to force a fresh login with the username and password above."
-msgstr "Se rellena solo tras un inicio de sesión correcto. También puedes pegar aquí un token emitido en otro sitio; déjalo vacío para forzar un nuevo inicio de sesión con el usuario y la contraseña de arriba."
+msgid "Filled in after signing in. You can paste a token issued elsewhere,\nor empty it to sign in again with the username and password above."
+msgstr "Se rellena al iniciar sesión. Puedes pegar un token de otro sitio,\no vaciarlo para volver a iniciar sesión con los datos de arriba."
 
 #: /hdd/workspaces/DreamPlex/src/DP_PlexLibrary.py
 msgid "plex.tv username or password missing in the server settings"
@@ -1807,8 +1807,8 @@ msgstr "Úselo solo si tiene espacio suficiente en el disco o la flash."
 msgid "Use this to start the plugin direct in the main menu."
 msgstr "Úselo para abrir el plugin directamente en el menú principal."
 
-msgid "X-Plex-Token used to authenticate against this server. Overrides local authentication and plex.tv tokens."
-msgstr "Token X-Plex para autenticarse en este servidor. Prevalece sobre la autenticación local y los tokens de plex.tv."
+msgid "X-Plex-Token used to authenticate against this server.\nOverrides local authentication and plex.tv tokens."
+msgstr "Token X-Plex para autenticarse en este servidor.\nPrevalece sobre la autenticación local y los tokens de plex.tv."
 
 msgid "Subtitle Functions\n\nPlease take note that switching the subtitles here will take only effect if you use direct local or transcoding!"
 msgstr "Funciones de Subtítulos\n\n¡Recuerde que cambiar los subtítulos aquí solo tiene efecto con local directo o transcodificación!"

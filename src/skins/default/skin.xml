@@ -137,6 +137,9 @@
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/images/hintbox-fs8.png" position="20,550" zPosition="1" size="1227,93" transparent="0"/>
 		<widget source="help" render="Label" position="40,565" size="1025,100" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#0f0f0f" zPosition="30" transparent="1"/>
 
+		<!-- the letters of the number keys go here, on a row with text -->
+		<widget name="HelpWindow" position="785,548" size="1,1" zPosition="0" />
+
 	</screen>
 
 	<!-- DPS_SystemCheck -->
@@ -190,6 +193,9 @@
 		<!-- hintbox -->
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/default/images/hintbox-fs8.png" position="20,550" zPosition="1" size="1233,113" transparent="0"/>
 		<widget source="help" render="Label" position="40,565" size="1025,100" font="OpenSans; 18" foregroundColor="#ffffff" backgroundColor="#212121" zPosition="30" transparent="1"/>
+
+		<!-- the letters of the number keys go here, on a row with text -->
+		<widget name="HelpWindow" position="785,548" size="1,1" zPosition="0" />
 
 	</screen>
 

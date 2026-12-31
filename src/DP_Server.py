@@ -418,6 +418,13 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 		# every setting that has had a row, see keyCancel()
 		self.settingsShown = []
 
+		# where the skin wants the letters of the number keys, which the image
+		# shows on a row with text. OpenATV 7.6 and 8.0 put them in the top
+		# left corner of a screen that does not say, over its title and first
+		# row; 6.4 moves them only for a screen that has this
+		self["HelpWindow"] = Pixmap()
+		self["HelpWindow"].hide()
+
 		self.cfglist = []
 		ConfigListScreen.__init__(self, self.cfglist, session, on_change=self.settingChanged)
 
@@ -518,7 +525,7 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 				self.cfglist.append(getConfigListEntry(_(" >> DNS"), self.current.dns, _(" ")))
 				self.cfglist.append(getConfigListEntry(_(" >> Port"), self.current.port, _(" ")))
 			if getattr(self.current, "accessToken", None) is not None:
-				self.cfglist.append(getConfigListEntry(_(" > Access Token (optional)"), self.current.accessToken, _("X-Plex-Token used to authenticate against this server. Overrides local authentication and plex.tv tokens.")))
+				self.cfglist.append(getConfigListEntry(_(" > Access Token (optional)"), self.current.accessToken, _("X-Plex-Token used to authenticate against this server.\nOverrides local authentication and plex.tv tokens.")))
 			if self.current.localAuth.value:
 				self.addMyPlexSettings()
 
@@ -618,7 +625,7 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 		self.cfglist.append(getConfigListEntry(_(" >> plex.tv URL"), self.current.myplexUrl, ''))
 		self.cfglist.append(getConfigListEntry(_(" >> plex.tv Username"), self.current.myplexUsername, ''))
 		self.cfglist.append(getConfigListEntry(_(" >> plex.tv Password"), self.current.myplexPassword, ''))
-		self.cfglist.append(getConfigListEntry(_(" >> plex.tv Token"), self.current.myplexToken, _("Filled in automatically after a successful login. You can also paste a token here to use one issued elsewhere - leave it empty to force a fresh login with the username and password above.")))
+		self.cfglist.append(getConfigListEntry(_(" >> plex.tv Token"), self.current.myplexToken, _("Filled in after signing in. You can paste a token issued elsewhere,\nor empty it to sign in again with the username and password above.")))
 
 		self.cfglist.append(getConfigListEntry(_(" >> plex.tv Home Users"), self.current.myplexHomeUsers, _("Use Home Users?")))
 		if self.current.myplexHomeUsers.value:

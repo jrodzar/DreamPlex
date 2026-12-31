@@ -67,6 +67,13 @@ class DPS_Settings(Screen, ConfigListScreen, HelpableScreen, DPH_PlexScreen):
 		# every setting that has had a row, see giveBackSettings()
 		self.settingsShown = []
 
+		# where the skin wants the letters of the number keys, which the image
+		# shows on a row with text. OpenATV 7.6 and 8.0 put them in the top
+		# left corner of a screen that does not say, over its title and first
+		# row; 6.4 moves them only for a screen that has this
+		self["HelpWindow"] = Pixmap()
+		self["HelpWindow"].hide()
+
 		self.cfglist = []
 		ConfigListScreen.__init__(self, self.cfglist, session, on_change=self._changed)
 

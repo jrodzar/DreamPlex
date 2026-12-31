@@ -145,6 +145,9 @@
 	<!-- hintbox -->
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/hintbox.png" position="40,890" zPosition="1" size="1860,130" transparent="0" />
 		<widget source="help" render="Label" position="60,897" size="1830,120" font="OpenSans; 32" foregroundColor="foreground" backgroundColor="background" zPosition="30" transparent="1" />
+
+		<!-- the letters of the number keys go here, on a row with text -->
+		<widget name="HelpWindow" position="1172,880" size="1,1" zPosition="0" />
 		<widget name="btn_green" zPosition="6" position="495,1033" size="30,40" alphatest="blend" />
 		<widget name="btn_greenText" backgroundColor="background" font="OpenSans; 27" halign="left" valign="center" position="535,1033" size="400,40" transparent="1" zPosition="1" />
 		<!-- <eLabel text="DPS_Settings" position="500,12" size="600,50" font="OpenSans;32" halign="left" valign="center" foregroundColor="green" backgroundColor="background" transparent="1" zPosition="100" /> -->
@@ -230,6 +233,9 @@
 		<!-- hintbox -->
 		<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/DreamPlex/skins/BlueMod_FHD/images/hintbox.png" position="40,890" zPosition="1" size="1860,130" transparent="0"/>
 		<widget source="help" render="Label" position="60,900" size="1840,120" font="OpenSans; 32" foregroundColor="foreground" backgroundColor="background" zPosition="32" halign="left" valign="center" transparent="1"/>
+
+		<!-- the letters of the number keys go here, on a row with text -->
+		<widget name="HelpWindow" position="1172,880" size="1,1" zPosition="0" />
 
 		<!-- functions -->
 		<widget name="btn_red" zPosition="6" position="20,1033" size="30,40" alphatest="blend" />
