@@ -1118,6 +1118,99 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	#===========================================================================
 	#
 	#===========================================================================
+	def DoSeekAction(self):
+		"""One step of the image's winding by jumps: from 8x on, and backwards.
+
+		A repeating timer calls it, every 0.2 s as the image comes. Over HTTP a
+		jump takes longer than that, and enigma2 makes up for every tick it
+		missed before it looks at the remote again. Each time that takes longer
+		than the time before: a key pressed after 45 s at 8x had to wait for
+		28 s. So the next tick counts from the end of this jump, and none is
+		missed.
+
+		Nor does the image look where the title ends: it went on jumping, 2588 s
+		into a title of 151, and then the picture was black. So it stops just
+		before, and the rest is played. OpenATV 8.0 looks, but only when it
+		jumps because the service cannot wind.
+
+		Measured by the DreamFin fork, which shares this player, with its own
+		plugin, on OpenATV 7.6.0 and 6.4 (2026-12-31).
+		"""
+		printl("", self, "S")
+
+		end = self.whereWindingEnds()
+		if end is not None:
+			self.forgetWinding()
+			self.doSeek(end)
+			self.setSeekState(self.SEEK_STATE_PLAY)
+
+			printl("", self, "C")
+			return
+
+		super(DP_Player, self).DoSeekAction()
+
+		# a pause, or the end of the title, may have stopped it in between
+		if self.activityTimer.isActive():
+			self.activityTimer.start(int(config.seek.withjumps_repeat_ms.value), False)
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def whereWindingEnds(self):
+		"""One second before the end, in pts, if the next jump forward would go
+		further than that. As the image itself does it since OpenATV 8.0, for a
+		service that can only jump.
+
+		Of a .ts file the player only guesses the length: 102 s of a title of
+		151 (DreamFin, 7.6.0). To stop there is early, and the title plays on;
+		to wind up to the length the server gave left a black picture in 4 of 6
+		times. But nobody who is past the guess is sent back to it: from there
+		on it is the length of the server after all (DreamFin, 6.4).
+
+		Of a converted title the length can be that of the list of segments,
+		which may add up to more: 603 s for a title of 600, from an Emby server
+		(DreamFin, 8.0.1). There is nothing to play up there, and a jump to 602
+		left a still picture without an end. So the length the server gave
+		comes first, unless the title is past it already and it cannot be
+		right. Not measured with Plex.
+
+		Where the stream says nothing of its length or its position, it goes on
+		as before.
+		"""
+		printl("", self, "S")
+
+		# at 2x and 4x the service says that the title is over
+		if self.seekAction <= int(config.seek.withjumps_after_ff_speed.value):
+			printl("", self, "C")
+			return None
+
+		seek = self.getSeek()
+		if seek is None:
+			printl("", self, "C")
+			return None
+
+		position, length = seek.getPlayPosition(), seek.getLength()
+		if position[0] or length[0] or length[1] < 2 * 90000:
+			printl("", self, "C")
+			return None
+
+		end, lastSecond = length[1] - 90000, (self.getMediaDuration() - 1) * 90000
+		if lastSecond < end and position[1] < lastSecond + 90000:
+			end = lastSecond
+		elif position[1] >= end:
+			# one jump can land in the very last second, past both
+			end = max(end, lastSecond)
+
+		jump = self.seekAction * int(config.seek.withjumps_forwards_ms.value) * 90
+
+		printl("", self, "C")
+		return end if position[1] + jump >= end else None
+
+	#===========================================================================
+	#
+	#===========================================================================
 	def onSeekStateChanged(self, state):
 		"""Follow the pause: stop and restart our clock, and tell the server.
 

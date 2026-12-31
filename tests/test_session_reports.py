@@ -62,7 +62,7 @@ HANDLERS = (
 	"handleProgress", "stopTranscoding", "leavePlayerConfirmed", "updateTimeline", "buildTimelineUrl",
 	"getPlaybackPosition", "getMediaDuration", "pauseService", "unPauseService", "onSeekStateChanged",
 	"keepTranscoderAlive", "setPlayerData", "doSeek", "doSeekRelative", "forgetWinding", "stopWinding",
-	"playNextEntry", "playPreviousEntry", "doEofInternal",
+	"DoSeekAction", "whereWindingEnds", "playNextEntry", "playPreviousEntry", "doEofInternal",
 	"nextPlaylistEntryAvailable", "__evEOF",
 )
 
