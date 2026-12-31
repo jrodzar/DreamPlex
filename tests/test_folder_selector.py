@@ -124,7 +124,10 @@ class _Mappings(_OfABox, mappings.DPS_Mappings):
 class _Value(object):
 
 	def __init__(self, value):
-		self.value = value
+		self.value = self.stored = value
+
+	def save(self):
+		self.stored = self.value
 
 
 class _Cursor(object):
@@ -320,13 +323,16 @@ class TestAFolderRowOfTheSettings(_OnABox):
 	"""OK on a folder row opens the selector on the folder the row holds."""
 
 	def row(self, name, key, down):
-		"""OK on that row and the key in the selector: the folder the row holds then."""
+		"""OK on that row and the key in the selector: the folder the row holds
+		then, which is the one that is stored too."""
 		self.session = _Session()
 		screen = _Settings(self.session, name)
 		screen.ok()
 		self.assertEqual(len(self.session.opened), 1)
 		self.selector(key, down)
-		return getattr(screen, name)[1].value
+		setting = getattr(screen, name)[1]
+		self.assertEqual(setting.stored, setting.value)
+		return setting.value
 
 	def test_each_row_asks_for_its_own_folder_and_kind(self):
 		for myType, name in FOLDER_ROWS:
