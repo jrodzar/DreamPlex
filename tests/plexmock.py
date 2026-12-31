@@ -156,7 +156,7 @@ class MockPMS(object):
 		self.httpd.requests = []
 		self.port = self.httpd.server_address[1]
 		self.host = "127.0.0.1"
-		self._thread = threading.Thread(target=self.httpd.serve_forever)
+		self._thread = threading.Thread(target=self.httpd.serve_forever, args=(0.02,))  # stop() waits for that long
 		self._thread.daemon = True
 
 	# -- lifecycle ---------------------------------------------------------
