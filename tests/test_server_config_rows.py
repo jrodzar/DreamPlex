@@ -14,6 +14,13 @@ yes/no is flipped and a choice is picked from a menu, and the one thing called
 is the on_change given to ConfigListScreen (7.2 and 8.0.1 have the same
 methods; they were not read further). 6.4 does nothing with OK on either.
 
+EXIT gives every setting its old value back, also the ones whose row is gone.
+The image only looks at the rows of that moment (ConfigListScreen, read in
+6.4, 7.6 and 8.0): another IP typed, then the connection changed to DNS, then
+EXIT, left the new IP on, and enigma2 stored it the next time the entries were
+saved. Found and fixed by the DreamFin fork too; not seen on a receiver with
+this plugin.
+
 The screen cannot be opened offline, so these tests compile its real methods
 out of the source and run them on a small stand-in.
 """
@@ -30,7 +37,7 @@ except ImportError:  # direct invocation from the tests directory
 
 helpers.setup_environment()
 
-from Components.config import ConfigBoolean, ConfigSelection
+from Components.config import ConfigBoolean, ConfigElement, ConfigSelection
 
 SERVER = os.path.join(helpers.REPO_ROOT, "src", "DP_Server.py")
 
@@ -48,10 +55,19 @@ def _real(*names):
 	module = ast.parse("")
 	module.body = [node for node in _server_config_class().body if isinstance(node, ast.FunctionDef) and node.name in names]
 	assert len(module.body) == len(names), "a method was renamed or is gone: %r" % (names,)
-	scope = {"printl": lambda *args, **kwargs: None, "_": lambda text: text, "config": helpers.get_config(),
+	scope = {"printl": lambda *args, **kwargs: None, "_": lambda text: text, "config": helpers.get_config(), "ConfigListScreen": _ConfigListScreen,
 		"getConfigListEntry": lambda *row: row, "ConfigBoolean": ConfigBoolean, "ConfigSelection": ConfigSelection}
 	exec(compile(module, SERVER, "exec"), scope)
 	return scope
+
+
+class _ConfigListScreen(object):
+	"""EXIT as the three images do it: the rows on the screen, no others."""
+
+	def cancelConfirm(self, result):
+		for row in self["config"].list:
+			row[1].cancel()
+		self.closed += 1
 
 
 class _List(object):
@@ -69,10 +85,11 @@ class _List(object):
 
 
 def _screen(**settings):
-	names = ("createSetup", "addIpSettings", "addMyPlexSettings", "settingChanged")
+	names = ("createSetup", "addIpSettings", "addMyPlexSettings", "settingChanged", "keyCancel")
 	scope = _real(*names)
 
-	class _Screen(object):
+	class _Screen(_ConfigListScreen):
+		newmode = closed = 0
 		setKeyNames = lambda self: None
 		__getitem__ = lambda self, key: self.widgets[key]
 
@@ -91,6 +108,7 @@ def _screen(**settings):
 	screen = _Screen()
 	screen.widgets = {"config": _List()}
 	screen.current = helpers.make_server_config(**settings)
+	screen.settingsShown = []
 	return screen
 
 
@@ -153,6 +171,68 @@ class TestItLeavesTheListAlone(unittest.TestCase):
 		screen = _screen(protectSettings=True)
 		screen.settingChanged()
 		self.assertEqual((screen.rows(), screen["config"].filled), ([], 0))
+
+
+class TestExitGivesEverythingBack(unittest.TestCase):
+
+	def setUp(self):
+		"""The settings of the stubs have nothing to go back to."""
+		cancel = ConfigElement.cancel
+		self.addCleanup(setattr, ConfigElement, "cancel", cancel)
+		ConfigElement.cancel = lambda setting: setattr(setting, "value", self.stored.get(id(setting), setting.value))
+
+	def open(self, **settings):
+		self.stored = {}
+		screen = _screen(**settings)
+		self.stored = dict((id(setting), setting.value) for setting in vars(screen.current).values() if isinstance(setting, ConfigElement))
+		screen.createSetup()
+		return screen
+
+	def test_an_address_whose_row_went_away_with_the_connection_type(self):
+		screen = self.open(host="192.0.2.10")
+		screen.press_ok(screen.current.ip, [192, 0, 2, 11])
+		screen.press_ok(screen.current.connectionType, "1")
+		self.assertNotIn(screen.current.ip, screen.rows())
+
+		screen.keyCancel()
+
+		self.assertEqual((screen.current.connectionType.value, screen.current.ip.value), ("0", [192, 0, 2, 10]))
+		self.assertEqual(screen.closed, 1)
+
+	def test_a_row_that_was_not_there_when_the_screen_opened(self):
+		screen = self.open(wol=False, wol_mac="000000000000")
+		screen.press_ok(screen.current.wol, True)
+		screen.press_ok(screen.current.wol_mac, "aabbccddeeff")
+		screen.press_ok(screen.current.wol, False)
+
+		screen.keyCancel()
+
+		self.assertEqual((screen.current.wol.value, screen.current.wol_mac.value), (False, "000000000000"))
+
+	def test_every_setting_that_had_a_row(self):
+		screen = self.open(localAuth=True, myplexHomeUsers=True, wol=True)
+		before = dict(self.stored)
+		had = set()
+		for playbackType, connectionType in (("0", "0"), ("1", "1"), ("2", "2"), ("0", "1")):
+			screen.current.playbackType.value, screen.current.connectionType.value = playbackType, connectionType
+			screen.createSetup()
+			had.update(id(setting) for setting in screen.rows())
+		changed = [setting for setting in vars(screen.current).values() if id(setting) in had]
+		self.assertTrue(len(changed) > 20, len(changed))
+		for setting in changed:
+			setting.value = "changed"
+		screen.current.connectionType.value = "0"
+		screen.current.localAuth.value = screen.current.wol.value = False
+		screen.createSetup()
+
+		screen.keyCancel()
+
+		self.assertEqual([setting.value for setting in changed], [before[id(setting)] for setting in changed])
+
+	def test_before_the_pin_there_is_nothing_to_give_back(self):
+		screen = _screen(protectSettings=True)
+		screen.keyCancel()
+		self.assertEqual(screen.closed, 1)
 
 
 if __name__ == "__main__":

@@ -415,6 +415,9 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 			self.currentId = self.current.id.value
 			printl("currentId: " + str(self.currentId), self, "D")
 
+		# every setting that has had a row, see keyCancel()
+		self.settingsShown = []
+
 		self.cfglist = []
 		ConfigListScreen.__init__(self, self.cfglist, session, on_change=self.settingChanged)
 
@@ -578,6 +581,10 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 		self.cfglist.append(getConfigListEntry(_(" > Sync Movies Medias"), self.current.syncMovies, _("Sync this content.")))
 		self.cfglist.append(getConfigListEntry(_(" > Sync Shows Medias"), self.current.syncShows, _("Sync this content.")))
 		self.cfglist.append(getConfigListEntry(_(" > Sync Music Medias"), self.current.syncMusic, _("Sync this content.")))
+
+		for row in self.cfglist:
+			if not any(row[1] is setting for setting in self.settingsShown):
+				self.settingsShown.append(row[1])
 
 		self["config"].list = self.cfglist
 		self["config"].l.setList(self.cfglist)
@@ -847,6 +854,11 @@ class DPS_ServerConfig(ConfigListScreen, Screen, DPH_PlexScreen):
 
 		if self.newmode == 1:
 			config.plugins.dreamplex.Entries.remove(self.current)
+
+		# the image takes back only the settings that have a row right now
+		for setting in self.settingsShown:
+			setting.cancel()
+
 		ConfigListScreen.cancelConfirm(self, True)
 
 		printl("", self, "C")
