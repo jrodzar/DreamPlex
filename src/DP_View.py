@@ -950,13 +950,29 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 	#===========================================================================
 	def deleteMedias(self):
 		printl("", self, "S")
-		from os import remove
 
-		remove(self.whatPoster)
-		remove(self.whatBackdrop)
+		# the two are named together, for a row with pictures of its own. On a
+		# folder the poster is the picture of the skin, and the backdrop still
+		# the one of the row before
+		ours = self.mediaPath + self.image_prefix + "_"
+		pictures = (self.whatPoster, self.whatBackdrop) if self.whatPoster and self.whatPoster.startswith(ours) else ()
 
-		text = "Successfully removed images!"
-		self.session.open(MessageBox, _("\n%s") % text, MessageBox.TYPE_INFO)
+		removed, error = False, None
+		for picture in pictures:
+			if os.path.exists(picture):
+				try:
+					os.remove(picture)
+					removed = True
+				except OSError as e:
+					printl("could not remove: " + str(e), self, "W")
+					error = e
+
+		if error is not None:
+			self.session.open(MessageBox, "\n" + _("Could not remove the images:\n%s") % error, MessageBox.TYPE_ERROR)
+		elif removed:
+			self.session.open(MessageBox, "\n" + _("Successfully removed images!"), MessageBox.TYPE_INFO)
+		else:
+			self.session.open(MessageBox, "\n" + _("There are no images to remove."), MessageBox.TYPE_INFO)
 
 		printl("", self, "C")
 

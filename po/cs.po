@@ -1079,3 +1079,13 @@ msgstr "Titulky"
 #: src/DP_View.py (heading of the audio dialog)
 msgid "Audio tracks"
 msgstr "Zvukové stopy"
+
+#: src/DP_View.py (delete Medias)
+msgid "Successfully removed images!"
+msgstr "Obrázky byly smazány."
+
+msgid "There are no images to remove."
+msgstr "Nejsou žádné obrázky ke smazání."
+
+msgid "Could not remove the images:\n%s"
+msgstr "Obrázky se nepodařilo smazat:\n%s"

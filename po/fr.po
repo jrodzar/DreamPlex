@@ -1685,3 +1685,13 @@ msgstr "Sous-titres"
 #: src/DP_View.py (heading of the audio dialog)
 msgid "Audio tracks"
 msgstr "Pistes audio"
+
+#: src/DP_View.py (delete Medias)
+msgid "Successfully removed images!"
+msgstr "Images supprimées."
+
+msgid "There are no images to remove."
+msgstr "Il n'y a pas d'images à supprimer."
+
+msgid "Could not remove the images:\n%s"
+msgstr "Impossible de supprimer les images :\n%s"

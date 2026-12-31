@@ -1514,3 +1514,13 @@ msgstr "Untertitel"
 #: src/DP_View.py (heading of the audio dialog)
 msgid "Audio tracks"
 msgstr "Tonspuren"
+
+#: src/DP_View.py (delete Medias)
+msgid "Successfully removed images!"
+msgstr "Bilder gelöscht."
+
+msgid "There are no images to remove."
+msgstr "Es gibt keine Bilder zum Löschen."
+
+msgid "Could not remove the images:\n%s"
+msgstr "Die Bilder konnten nicht gelöscht werden:\n%s"
