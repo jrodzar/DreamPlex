@@ -61,7 +61,7 @@ WATCHED = "/:/scrobble"
 HANDLERS = (
 	"handleProgress", "stopTranscoding", "leavePlayerConfirmed", "updateTimeline", "buildTimelineUrl",
 	"getPlaybackPosition", "getMediaDuration", "pauseService", "unPauseService", "onSeekStateChanged",
-	"keepTranscoderAlive", "setPlayerData", "doSeek", "doSeekRelative",
+	"keepTranscoderAlive", "setPlayerData", "doSeek", "doSeekRelative", "forgetWinding", "stopWinding",
 )
 
 # the calls to the server the player makes that are NOT reports of a playback,
@@ -379,6 +379,8 @@ class PlayerCase(unittest.TestCase):
 	"""The player's own handlers, wired to the real library and the mock
 	server: a transcoded title, 600 s in, the server's session-A."""
 
+	SEEK = _InfoBarSeek
+
 	def setUp(self):
 		self.mock = MockPMS().start()
 		self.addCleanup(self.mock.stop)
@@ -407,7 +409,7 @@ class PlayerCase(unittest.TestCase):
 			"__getitem__": lambda player, name: _Anything(),
 			"close": lambda player, *args: None,
 		})
-		player = type("DP_Player", (_InfoBarSeek,), members)()
+		player = type("DP_Player", (self.SEEK,), members)()
 		namespace["DP_Player"] = type(player)
 		player.onPlayStateChanged.append(player.onSeekStateChanged)  # as __init__ does, see TestTheWiring
 		player.session = _Anything()

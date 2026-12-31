@@ -1049,11 +1049,58 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		# ago - much longer ago in playback time after winding
 		self.getPlaybackPosition()
 
+		# not from the middle of a fast forward: paused, the service forgets
+		# where it was (it answers second zero, see getPlaybackPosition()), and
+		# going back to normal speed is a jump to where it thinks it is. So the
+		# end of such a pause started the title all over again. At normal speed
+		# there is no jump
+		self.stopWinding()
+
 		# the report timer is NOT stopped: a paused playback goes on being
 		# reported, as paused, for as long as the pause lasts. The clock and
 		# the report of the pause itself follow the seek state this ends in,
 		# see onSeekStateChanged()
 		super(DP_Player, self).pauseService()
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def forgetWinding(self):
+		"""
+		Drop what the image keeps of a fast forward or a rewind, and give the
+		sound back: it is muted from the first press on.
+
+		A new seek state does neither. At 2x and 4x the service plays faster,
+		and going back to normal speed leaves it without sound. From 8x on, and
+		backwards, it jumps with seekstate at "playing", and goes on jumping
+		(InfoBarGenerics of OpenATV 6.4, 7.6 and 8.0, with the settings of the
+		image as they come).
+		"""
+		printl("", self, "S")
+
+		# not every image has it
+		if getattr(self, "seekAction", 0):
+			self.seekAction = 0
+			self.LastseekAction = False
+			# to the image this is "not muted any more", it pauses nothing
+			self.doPause(False)
+
+		printl("", self, "C")
+
+	#===========================================================================
+	#
+	#===========================================================================
+	def stopWinding(self):
+		"""End a fast forward, a rewind or a slow motion, as PLAY does."""
+		printl("", self, "S")
+
+		self.forgetWinding()
+
+		# not at normal speed yet
+		if not self.seekstate[0] and (self.seekstate[1] or self.seekstate[2]):
+			self.setSeekState(self.SEEK_STATE_PLAY)
 
 		printl("", self, "C")
 
@@ -1108,6 +1155,10 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		printl("", self, "S")
 
 		self.hide()
+
+		# not only the end of a pause: the image sends OK here as well, in the
+		# middle of a fast forward too
+		self.forgetWinding()
 		self.setSeekState(self.SEEK_STATE_PLAY)
 
 		if self.transcoderHeartbeat is not None:
@@ -1512,6 +1563,9 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 		# we destroy here all variables to be sure that they are away
 		if self.timelineWatcher is not None:
 			self.timelineWatcher.stop()
+
+		# left in the middle of a fast forward, the box would stay without sound
+		self.forgetWinding()
 
 		# we stop playback here
 		self.session.nav.stopService()
