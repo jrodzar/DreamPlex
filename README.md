@@ -76,7 +76,12 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   which package is missing when GStreamer has no video sink (v2.3.25); a
   paused playback goes on being reported and a stop made during a pause keeps
   its resume point, and a list whose blue button was never pressed plays in
-  the configured mode instead of the previous title's (v2.3.26).
+  the configured mode instead of the previous title's (v2.3.26); PAUSE, OK and
+  STOP work in the middle of a fast forward: the title does not start all over
+  again and the sound comes back; a title that ends during a fast forward ends
+  once; from 8x on the remote goes on answering and the fast forward stops at
+  the end of the title; and a list that plays by itself reaches its last title
+  (v2.3.29).
 * **Servers**: entering a server whose list of sections cannot be had - with
   plex.tv out of reach, for one - shows the reason instead of taking enigma2
   down, and a sync that gets no sections ends with the reason too; a server
@@ -87,21 +92,36 @@ the [Releases](https://github.com/jrodzar/DreamPlex/releases) page. In short:
   yellow and blue keys of its settings, keep the remote answering while
   plex.tv is asked, and say why when it does not answer - and saving a
   server's settings no longer depends on plex.tv answering (v2.3.28).
+* **Settings**: EXIT gives back every setting that was changed, also those
+  whose row had gone away, and picking a folder stores that folder and nothing
+  else; the letters of the number keys no longer cover the first row (v2.3.29).
 * **Plex Home users**: OK with no pin, switching user and adding one with
   plex.tv out of reach get a message instead of an exception, and a failed
-  switch leaves the user as it was (v2.3.28).
+  switch leaves the user as it was (v2.3.28); the list shows a user that was
+  just added or edited, and a name with `&`, `"` or `<` no longer breaks the
+  file they are kept in (v2.3.29).
+* **Mappings** (*Direct Local*): "use for Mapping" works on Python 3, compares
+  whole folder names and gives each new mapping an id of its own, and "Cancel"
+  in the folder selector picks no folder (v2.3.29).
 * **Version dialog**: fixed on Python 2 (v2.3.3); versions name their HDR
   kind, and screens without HDR get SDR first (v2.3.23).
 * **Lists**: going back up a level no longer hands the player the wrong list
   (v2.3.20); the letter filter no longer loses watch marks or traps the list
   (v2.3.21); the page counter no longer runs past the last page on Python 3
-  (v2.3.27).
+  (v2.3.27); Search finds what was typed; with *Use Cache for Sections* on, as
+  it comes, "All" shows the titles the server has scanned in since; EXIT while
+  a list or the player is loading goes back and stays there, and the other
+  keys pressed meanwhile no longer end in an exception; a title no longer
+  shows the picture of a title of another server; "delete Medias" no longer
+  ends in an exception (v2.3.29).
 * **GUI**: loading spinner and hints (v2.3.4); the movie plot shows in the
   default HD skin (v2.3.5); rating stars (v2.3.7); vertical menu in the
   default skins (v2.3.11, v2.3.12); four places that froze the GUI (v2.3.15);
   the subtitle and audio dialogs head their own window on OpenATV up to 7.2
   (v2.3.26); with a server that opens by itself, OK after coming back from
-  the System menu opens what the cursor is on (v2.3.27).
+  the System menu opens what the cursor is on (v2.3.27); the label of GREEN in
+  a library says what GREEN does, and OpenATV 6.4 shows no technical text under
+  "Loading..." (v2.3.29).
 * **Translations**: Spanish catalogue overhaul (v2.3.7); the "All" section
   filter (v2.3.8); translation fixes (v2.3.16 to v2.3.19); the subtitle and
   audio dialog titles in German and Czech (v2.3.26); the Danish catalogue,
@@ -198,7 +218,13 @@ Known limitations
   API redirects to https are followed, playback is not).
 * The `/library/sections/<id>/search?type=N` endpoint is kept for the Search
   entries; on servers where it ever disappears the search entry would come
-  back empty (the filter/browse entries are unaffected).
+  back empty (the filter/browse entries are unaffected). Up to v2.3.28 it was
+  always empty: what was typed never left the receiver.
+* **Paused in the middle of a fast forward** at 2x or 4x, a title goes on from
+  the position the receiver reports, which is behind the picture that was on
+  the screen. PLAY first, and PAUSE once it runs at normal speed, should
+  avoid it. Measured by the DreamFin fork with its own plugin, which shares
+  this player; not looked at with this one.
 * **Some boxes/networks cannot reach plex.tv reliably.** plex.tv is a
   round-robin of AWS IPs; on some networks part of that pool is
   unreachable or the connection is flaky, so a *plex.tv* connection type
