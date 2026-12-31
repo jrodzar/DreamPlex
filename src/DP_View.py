@@ -1203,11 +1203,13 @@ class DP_View(DPH_Screen, DPH_ScreenHelper, DPH_MultiColorFunctions, DPH_Filter)
 	def initFastScroll(self):
 		printl("", self, "S")
 
-		color = "green"
-		if self.fastScroll:
-			self["btn_" + color + "Text"].setText(_("fastScroll 'On'"))
-		else:
-			self["btn_" + color + "Text"].setText(_("fastScroll 'Off'"))
+		# refresh() comes here on every move, and GREEN is this function on
+		# level 2 only: on the others the label said fastScroll over a button
+		# that does something else
+		if self.currentFunctionLevel == "2":
+			self["btn_greenText"].setText(_("fastScroll 'On'") if self.fastScroll else _("fastScroll 'Off'"))
+
+		if not self.fastScroll:
 			self["info"].hide()
 			self["infoLabel"].hide()
 
