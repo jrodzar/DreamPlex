@@ -1717,14 +1717,13 @@ class DP_Player(Screen, InfoBarBase, InfoBarShowHide, InfoBarCueSheetSupport,
 	def nextPlaylistEntryAvailable(self):
 		printl("", self, "S")
 
-		if self.listCount > 1:
-			if (self.currentIndex + 1) < self.listCount:
-
-				printl("", self, "C")
-				return True
+		# listCount is the index of the last entry, not how many there are:
+		# taken for a count, the last title of a list never followed the one
+		# before it, and in a list of two nothing followed at all
+		available = self.currentIndex < self.listCount
 
 		printl("", self, "C")
-		return False
+		return available
 
 	#===========================================================================
 	#

@@ -15,12 +15,32 @@ and 8.0 (InfoBarGenerics, servicemp3): a model of what they do, not them.
 """
 from __future__ import absolute_import
 
+import ast
+import os
 import unittest
 
 try:
+	from tests import helpers
+	from tests.test_main_menu_autostart import _class_node
 	from tests.test_session_reports import PlayerCase, _InfoBarSeek
 except ImportError:  # direct invocation from the tests directory
+	import helpers
+	from test_main_menu_autostart import _class_node
 	from test_session_reports import PlayerCase, _InfoBarSeek
+
+
+def _list_count():
+	"""listCount as the player's own __init__ works it out: put by hand here,
+	as a number of titles, it hid that it is the index of the last one."""
+	path = os.path.join(helpers.REPO_ROOT, "src", "DP_Player.py")
+	for node in ast.walk(_class_node(path, "DP_Player")):
+		if isinstance(node, ast.Assign) and getattr(node.targets[0], "attr", None) == "listCount":
+			value = compile(ast.Expression(body=node.value), path, "eval")
+			return lambda player: eval(value, {"self": player, "len": len})
+	raise AssertionError("no listCount in DP_Player")
+
+
+LIST_COUNT = _list_count()
 
 
 class _Service(object):
@@ -298,10 +318,11 @@ class TestTheEndOfTheTitle(_WindingCase):
 	WAYS = (lambda player: None, lambda player: player.seekFwd(), lambda player: [player.seekFwd() for _ in range(2)],
 		lambda player: [player.seekFwd() for _ in range(3)], lambda player: player.pauseService())
 
-	def ends(self, way, autoPlay, index, **eof):
+	def ends(self, way, autoPlay, index, titles=5, **eof):
 		self.setUp()
 		self.player.autoPlayMode = autoPlay
-		self.player.currentIndex, self.player.listCount = index, 4
+		self.player.currentIndex, self.player.listViewList = index, [None] * titles
+		self.player.listCount = LIST_COUNT(self.player)
 		self.started, self.left = [], []
 
 		def play_media():
@@ -319,8 +340,26 @@ class TestTheEndOfTheTitle(_WindingCase):
 			self.assertEqual((self.started, self.left), ([1], []))
 
 	def test_the_last_one_of_the_list_leaves_once(self):
-		self.ends(self.WAYS[1], True, 3)
+		self.ends(self.WAYS[1], True, 4)
 		self.assertEqual((self.started, len(self.left)), ([], 1))
+
+	def test_the_last_one_of_the_list_is_reached(self):
+		"""It was not: the index of the last title passed for how many there
+		are, and in a list of two nothing followed the first. Found by the
+		DreamFin fork, which shares this player (2026-12-31), reading the
+		code; not seen on a receiver."""
+		for titles in (2, 5):
+			self.ends(self.WAYS[0], True, titles - 2, titles)
+			self.assertEqual((titles, self.started, self.left), (titles, [titles - 1], []))
+
+	def test_every_title_but_the_last_has_one_after_it(self):
+		for titles in range(1, 6):
+			self.player.listViewList = [None] * titles
+			self.player.listCount = LIST_COUNT(self.player)
+			follows = []
+			for self.player.currentIndex in range(titles):
+				follows.append(self.player.nextPlaylistEntryAvailable())
+			self.assertEqual(follows, [True] * (titles - 1) + [False])
 
 	def test_without_a_list_it_leaves_and_tells_the_server_once(self):
 		for way in self.WAYS:
