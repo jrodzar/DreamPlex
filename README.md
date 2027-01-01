@@ -225,6 +225,10 @@ Known limitations
   the screen. PLAY first, and PAUSE once it runs at normal speed, should
   avoid it. Measured by the DreamFin fork with its own plugin, which shares
   this player; not looked at with this one.
+* **A `.ts` file that is resumed** ("Yes" to the question) starts from the
+  beginning on OpenATV 7.6.0 and 8.0.1; on 6.4 it resumes. Reported by the
+  DreamFin fork with its own plugin, which shares this player; not looked
+  at with this one.
 * **Some boxes/networks cannot reach plex.tv reliably.** plex.tv is a
   round-robin of AWS IPs; on some networks part of that pool is
   unreachable or the connection is flaky, so a *plex.tv* connection type
