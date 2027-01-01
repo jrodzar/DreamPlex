@@ -225,10 +225,14 @@ Known limitations
   the screen. PLAY first, and PAUSE once it runs at normal speed, should
   avoid it. Measured by the DreamFin fork with its own plugin, which shares
   this player; not looked at with this one.
-* **A `.ts` file that is resumed** ("Yes" to the question) starts from the
-  beginning on OpenATV 7.6.0 and 8.0.1; on 6.4 it resumes. Reported by the
-  DreamFin fork with its own plugin, which shares this player; not looked
-  at with this one.
+* **`.ts` and `.m2ts` files played as they are**, not converted by the
+  server, misbehaved on OpenATV 7.6.0 and 8.0.1; on 6.4 the same files
+  played. Answered "Yes" to the question about resuming, a `.ts` started
+  from the beginning on 7.6.0, and so did one on 8.0.1 whose sound the
+  receiver could not decode. A recording from a broadcast stopped at its
+  first skip, ended and was left marked as watched. A Blu-ray `.m2ts` did
+  not go on after a pause. Seen by the DreamFin fork with its own plugin,
+  which shares this player, each case once; not looked at with this one.
 * **Some boxes/networks cannot reach plex.tv reliably.** plex.tv is a
   round-robin of AWS IPs; on some networks part of that pool is
   unreachable or the connection is flaky, so a *plex.tv* connection type
