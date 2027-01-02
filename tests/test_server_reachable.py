@@ -34,13 +34,22 @@ import src.__common__ as common
 MAIN_MENU = os.path.join(helpers.REPO_ROOT, "src", "DP_MainMenu.py")
 
 
-def _closed_port():
-	"""A port nobody listens on: taken, and given back."""
+def _closed_port(test):
+	"""A port nobody listens on, kept until the test is over.
+
+	It used to be taken and given back before the check, and nothing then
+	keeps the system from handing it to somebody else while the check is
+	still at it: Windows takes two seconds to turn a local connection down.
+	A socket that is bound and does not listen turns callers down just the
+	same, and as long as it is open the port is nobody else's.
+
+	The DreamFin fork, which has the same helper, saw a connection to such a
+	port accepted once (Windows 11, Python 3.14, twelve processes at a time)
+	and did not find out why. This closes the one gap that is known."""
 	sock = socket.socket()
 	sock.bind(("127.0.0.1", 0))
-	port = sock.getsockname()[1]
-	sock.close()
-	return port
+	test.addCleanup(sock.close)
+	return sock.getsockname()[1]
 
 
 class TestAskingAnAddress(unittest.TestCase):
@@ -67,7 +76,7 @@ class TestAskingAnAddress(unittest.TestCase):
 		self.assertEqual(received, [b""])
 
 	def test_nobody_listens(self):
-		self.assertIs(common.testPlexConnectivity("127.0.0.1", _closed_port()), False)
+		self.assertIs(common.testPlexConnectivity("127.0.0.1", _closed_port(self)), False)
 
 	def test_a_port_the_settings_allowed_and_the_network_does_not(self):
 		# the limit of the setting was 65555 up to 2.3.28, and only what is
@@ -174,7 +183,7 @@ class TestEnteringAServer(unittest.TestCase):
 		mock = MockPMS().start()
 		self.addCleanup(mock.stop)
 		self.assertEqual(self.enter("1", mock.port, common.testPlexConnectivity), ["DPS_ServerMenu"])
-		self.assertEqual(self.enter("1", _closed_port(), common.testPlexConnectivity), ["offline"])
+		self.assertEqual(self.enter("1", _closed_port(self), common.testPlexConnectivity), ["offline"])
 
 	def test_a_port_saved_under_the_old_limit_gets_the_dialog(self):
 		self.assertEqual(self.enter("0", 65555, common.testPlexConnectivity), ["offline"])
